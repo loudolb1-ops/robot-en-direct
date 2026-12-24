@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Robot de trading IA</title>
+<meta name="claude:search" content="Écran de suivi en direct d'un robot de trading de nuit qui s'entraîne avec du faux argent, aux vrais prix : son compte, les sept monnaies qu'il surveille seconde par seconde, chaque achat et chaque revente, et la comparaison avec la vidéo TikTok dont il reprend la règle. Tableau de bord, bot crypto, journal des ordres.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* L'écran de la vidéo dont le robot reprend la règle, en fond noir, et qui ne fait que bouger. Tout ce qui bouge ici est vrai :
+     les prix arrivent chaque seconde, la règle du robot est rejouée à chaque minute fermée. Cette page est publique : rien de personnel.
+     Un seul thème, voulu. Mots de tous les jours partout. Le vert et le rouge ne servent qu'aux gains et aux pertes, toujours avec
+     un signe ou une flèche. */
+  --fond: #000000;
+  --panneau: #0b0b0d;
+  --panneau-2: #151518;
+  --trait: #25252b;
+  --encre: #f4f4f6;
+  --encre-2: #9c9ca6;
+  --bleu: #4c8dff;
+  --gain: #2fd89a;
+  --perte: #ff5c6c;
+  --alerte: #ffc247;
+  --titre: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --texte: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; background: var(--fond); }
+body { margin: 0; background: var(--fond); color: var(--encre); font: 15.5px/1.5 var(--texte); }
+button { font: inherit; color: inherit; }
+a { color: var(--bleu); }
+:focus-visible { outline: 2px solid var(--bleu); outline-offset: 2px; }
+p, h1, h2, h3, ol, ul, dl, dd { margin: 0; }
+.page { max-width: 1120px; margin: 0 auto; padding: 28px 18px 48px; display: grid; gap: 16px; }
+
+.tete { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; }
+h1 { font: 800 clamp(28px, 5vw, 38px)/1.05 var(--titre); letter-spacing: -0.02em; text-wrap: balance; }
+.chapo { color: var(--encre-2); max-width: 62ch; margin-top: 6px; }
+.pastilles { display: flex; flex-wrap: wrap; gap: 8px; }
+.pastille { background: var(--panneau-2); border: 1px solid var(--trait); border-radius: 999px; padding: 5px 13px; font: 500 13px/1.4 var(--texte); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pastille.vif::before, .pastille.attend::before, .pastille.fige::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; vertical-align: 1px; background: var(--encre-2); }
+.pastille.vif { color: var(--gain); border-color: #17503c; }
+.pastille.vif::before { background: var(--gain); }
+.pastille.attend::before { background: var(--alerte); }
+h2 { font: 600 15px/1.3 var(--texte); text-wrap: balance; }
+.bandeau { padding: 11px 15px; border-radius: 10px; background: var(--panneau); border: 1px solid var(--trait); border-left: 4px solid var(--alerte); font-weight: 500; }
+.bandeau.grave { border-left-color: var(--perte); }
+
+.panneau { background: var(--panneau); border: 1px solid var(--trait); border-radius: 14px; padding: 16px; display: grid; gap: 14px; align-content: start; min-width: 0; }
+.lib { font: 500 13px/1.3 var(--texte); color: var(--encre-2); }
+.note { color: var(--encre-2); font-size: 14px; }
+.fort { font-weight: 600; }
+
+.heros { grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 18px 30px; align-items: center; }
+.h-gauche { display: grid; gap: 14px; min-width: 0; }
+.terminal { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 16px; align-items: start; }
+.t-droite { display: grid; gap: 12px; min-width: 0; }
+.p-tete { display: flex; align-items: center; gap: 10px; }
+.p-tete .droite { margin-left: auto; color: var(--encre-2); font-size: 13px; }
+.etat { display: inline-flex; align-items: center; gap: 6px; font: 500 13px/1 var(--texte); color: var(--encre-2); }
+.etat::before { content: ""; width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--encre-2); }
+.etat.actif { color: var(--gain); }
+.etat.actif::before { background: var(--gain); border-color: var(--gain); }
+.chrono { font: 800 clamp(24px, 4.6vw, 30px)/1.1 var(--titre); letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.etapes { list-style: none; padding: 0; display: grid; gap: 6px; }
+.etapes li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 11px; align-items: center; padding: 8px 11px; border: 1px solid var(--trait); border-radius: 9px; background: var(--panneau-2); }
+.etapes .num { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 600 12px/1 var(--texte); background: var(--panneau); border: 1px solid var(--trait); color: var(--encre-2); }
+.etapes .quoi { font-weight: 600; line-height: 1.3; color: var(--encre-2); }
+.etapes .comment { color: var(--encre-2); font-size: 13px; line-height: 1.35; }
+.etapes li.allume { border-color: var(--bleu); }
+.etapes li.allume .num { background: var(--bleu); border-color: var(--bleu); color: #fff; }
+.etapes li.allume .quoi { color: var(--encre); }
+.maintenant { border-top: 1px solid var(--trait); padding-top: 12px; display: grid; gap: 3px; }
+
+.gros { font: 800 clamp(36px, 7vw, 46px)/1 var(--titre); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.stats div { display: grid; gap: 2px; }
+.stats dt { font-size: 12.5px; color: var(--encre-2); }
+.stats dd { font: 600 17px/1.2 var(--texte); font-variant-numeric: tabular-nums; }
+.courbe { position: relative; min-width: 0; }
+.courbe svg { display: block; width: 100%; height: auto; }
+.courbe .ligne { fill: none; stroke: var(--bleu); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.courbe .aire { fill: var(--bleu); opacity: 0.16; }
+.courbe .depart { stroke: var(--encre-2); stroke-width: 1; stroke-dasharray: 3 4; opacity: 0.7; }
+.courbe .bout { fill: var(--encre); stroke: var(--panneau); stroke-width: 2; }
+.courbe .pouls { fill: var(--bleu); opacity: 0; transform-box: fill-box; transform-origin: center; }
+.courbe text { fill: var(--encre-2); font: 11px var(--texte); }
+.courbe .viseur { stroke: var(--encre-2); stroke-width: 1; }
+.bulle { position: absolute; top: 0; transform: translateX(-50%); background: var(--panneau-2); border: 1px solid var(--trait); border-radius: 7px; padding: 4px 8px; font-size: 12.5px; white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums; }
+
+.tuiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+.tuile { background: var(--panneau); border: 1px solid var(--trait); border-radius: 14px; padding: 14px; display: grid; gap: 8px; min-width: 0; }
+.tuile.vise { border-color: #2c4f96; }
+.tuile.chute { border-color: var(--alerte); }
+.tuile.tenue { border-color: var(--bleu); box-shadow: inset 0 0 0 1px var(--bleu); }
+.tuile .haut { display: flex; align-items: center; gap: 9px; }
+.jeton { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font: 700 12px/1 var(--texte); flex: none; }
+.tuile .nom { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tuile .bouge { margin-left: auto; font: 500 13.5px/1 var(--texte); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fleche { font-size: 10px; margin-right: 3px; }
+.fleche.haut-f { color: var(--gain); } .fleche.bas-f { color: var(--perte); }
+.tuile .prix { font: 800 26px/1.1 var(--titre); letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.tuile svg { display: block; width: 100%; height: 34px; }
+.tuile .trace { fill: none; stroke: var(--encre-2); stroke-width: 1.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.tuile .fond-trace { fill: var(--encre-2); opacity: 0.1; }
+.jauge { height: 5px; border-radius: 3px; background: var(--panneau-2); overflow: hidden; }
+.jauge i { display: block; height: 100%; width: 0; background: var(--bleu); border-radius: 3px; }
+.tuile.chute .jauge i { background: var(--alerte); }
+.tuile .pied-tuile { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--encre-2); min-height: 1.5em; }
+.tuile .pied-tuile b { font-weight: 600; color: var(--encre); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tuile.tenue .pied-tuile, .tuile.chute .pied-tuile { color: var(--encre); }
+
+.flux { list-style: none; padding: 0; display: grid; }
+.flux li { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 12px; padding: 8px 0; border-top: 1px solid var(--trait); }
+.flux li:first-child { border-top: 0; padding-top: 0; }
+.flux li:last-child { padding-bottom: 0; }
+.flux time { color: var(--encre-2); font-variant-numeric: tabular-nums; }
+.flux li.vieux { color: var(--encre-2); }
+
+.titre-fil { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.segments { display: inline-flex; gap: 2px; padding: 3px; background: var(--panneau-2); border: 1px solid var(--trait); border-radius: 999px; }
+.segments button { border: 0; background: none; border-radius: 999px; padding: 6px 13px; font: 500 13.5px/1.2 var(--texte); color: var(--encre-2); cursor: pointer; }
+.segments button:hover { color: var(--encre); }
+.segments button[aria-pressed="true"] { background: var(--bleu); color: #fff; }
+.defile { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; min-width: 640px; }
+th { text-align: left; font: 500 12.5px/1.3 var(--texte); color: var(--encre-2); padding: 0 12px 8px 0; white-space: nowrap; }
+td { padding: 10px 12px 10px 0; border-top: 1px solid var(--trait); white-space: nowrap; }
+th:last-child, td:last-child { text-align: right; padding-right: 0; }
+td.monnaie { font-weight: 600; }
+td.monnaie .jeton { display: inline-grid; width: 20px; height: 20px; font-size: 10px; margin: -2px 8px 0 0; vertical-align: middle; }
+tr.nuit td { color: var(--encre-2); font-size: 13px; padding-top: 16px; border-top: 0; }
+tr.encours td { background: var(--panneau-2); }
+tr.encours td:first-child { padding-left: 10px; border-radius: 8px 0 0 8px; }
+tr.encours td:last-child { padding-right: 10px; border-radius: 0 8px 8px 0; }
+.resultat { font-weight: 600; }
+.resultat.plus { color: var(--gain); } .resultat.moins { color: var(--perte); }
+.rien { padding: 18px 14px; border: 1px dashed var(--trait); border-radius: 10px; color: var(--encre-2); text-align: center; }
+.total { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; border-top: 1px solid var(--trait); padding-top: 12px; color: var(--encre-2); font-size: 14px; }
+.total b { color: var(--encre); font: 600 17px/1.2 var(--texte); font-variant-numeric: tabular-nums; }
+
+.face { display: grid; gap: 10px; }
+.face-grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+.moyen { font: 800 clamp(24px, 4.4vw, 30px)/1.1 var(--titre); letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+
+.reste { gap: 0; }
+.reste > summary { cursor: pointer; font-weight: 600; }
+.reste .dedans { display: grid; gap: 18px; margin-top: 16px; }
+.phrase { font: 600 19px/1.3 var(--titre); text-wrap: balance; }
+.barre { display: flex; gap: 2px; height: 14px; border-radius: 7px; overflow: hidden; margin-top: 6px; }
+.barre i { display: block; min-width: 3px; height: 100%; }
+.legende { list-style: none; padding: 0; margin-top: 8px; display: grid; gap: 3px; }
+.legende li { display: flex; align-items: center; gap: 9px; }
+.legende b { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; }
+.carre { width: 11px; height: 11px; border-radius: 3px; flex: none; }
+.c-euros { background: #5d5d6b; } .c-bitcoin { background: #f08a3c; } .c-ether { background: #6f8cff; }
+.pourquoi { background: var(--panneau-2); border-radius: 10px; padding: 12px 14px; display: grid; gap: 3px; }
+.jour { font: 600 13px/1.3 var(--texte); color: var(--encre-2); margin: 14px 0 2px; }
+.ligne-fil { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 12px; padding: 9px 0; border-top: 1px solid var(--trait); }
+.ligne-fil time { color: var(--encre-2); font-variant-numeric: tabular-nums; }
+.ligne-fil .dit { overflow-wrap: anywhere; }
+details.plus summary { cursor: pointer; color: var(--encre-2); font-size: 14px; text-decoration: underline; text-underline-offset: 3px; margin-top: 3px; }
+details.plus p { margin-top: 6px; padding: 9px 12px; background: var(--panneau-2); border-radius: 8px; font-size: 14.5px; }
+.robot { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-top: 1px solid var(--trait); }
+.robot .somme { font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pied { color: var(--encre-2); font-size: 13.5px; }
+@media (max-width: 860px) { .terminal, .heros { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 420px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tuiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tuile .prix { font-size: 21px; } }
+@media (prefers-reduced-motion: no-preference) {
+  .tuile, .segments button, .etapes li, .etapes .num { transition: border-color .25s, background-color .25s, color .25s, box-shadow .25s; }
+  .jauge i { transition: width .7s ease; }
+  .pastille.vif::before, .etat.actif::before { animation: bat 1.4s ease-in-out infinite; }
+  .courbe .pouls.vivant { animation: pouls 1.8s ease-out infinite; }
+  .flux li.neuf { animation: arrive .4s ease-out; }
+  @keyframes bat { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+  @keyframes pouls { from { transform: scale(1); opacity: .55; } to { transform: scale(4.5); opacity: 0; } }
+  @keyframes arrive { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="tete">
+    <div>
+      <h1>Mon robot de trading</h1>
+      <p class="chapo">Le robot de la vidéo, refait pour de bon : la nuit, il achète quand un prix chute d'un coup et revend dès que ça remonte. Il joue aux vrais prix, avec du faux argent.</p>
+    </div>
+    <div class="pastilles">
+      <span class="pastille" id="direct"></span>
+      <span class="pastille">Faux argent : c'est un test</span>
+    </div>
+  </header>
+
+  <p class="bandeau" id="alerte" hidden></p>
+  <p class="bandeau" id="fige" hidden></p>
+
+  <section class="panneau heros" aria-labelledby="t-compte" id="bloc-compte">
+    <div class="h-gauche">
+      <div>
+        <h2 class="lib" id="t-compte">Compte du robot de nuit</h2>
+        <p class="gros" id="n-compte"></p>
+        <p class="note" id="n-resultat"></p>
+      </div>
+      <dl class="stats" id="n-stats"></dl>
+      <p class="note" id="n-video"></p>
+    </div>
+    <div class="courbe" id="n-courbe"></div>
+  </section>
+
+  <section class="terminal" aria-labelledby="t-nuit" id="bloc-nuit">
+    <article class="panneau">
+      <div class="p-tete"><h2 id="t-nuit">Robot de nuit</h2><span class="etat" id="n-etat"></span><span class="droite">22 h à 6 h</span></div>
+      <div><p class="lib" id="n-rebours-lib"></p><p class="chrono" id="n-rebours"></p></div>
+      <ol class="etapes" id="n-etapes"></ol>
+      <div class="maintenant"><p class="lib">En ce moment</p><p class="fort" id="n-maintenant"></p></div>
+    </article>
+    <div class="t-droite">
+      <div class="tuiles" id="n-monnaies"></div>
+      <p class="note" id="n-legende"></p>
+    </div>
+  </section>
+
+  <section class="panneau" aria-labelledby="t-flux" id="bloc-flux" hidden>
+    <h2 id="t-flux">Ce qu'il voit, minute par minute</h2>
+    <ol class="flux" id="n-flux"></ol>
+  </section>
+
+  <section class="panneau" aria-labelledby="t-ordres" id="bloc-ordres">
+    <div class="titre-fil">
+      <h2 id="t-ordres">Ce qu'il a acheté et revendu</h2>
+      <div class="segments" id="n-periode" role="group" aria-labelledby="t-ordres"></div>
+    </div>
+    <div class="defile" id="n-defile">
+      <table>
+        <thead><tr><th scope="col">Heure</th><th scope="col">Monnaie</th><th scope="col">Acheté à</th><th scope="col">Revendu à</th><th scope="col">Gardé</th><th scope="col">Pourquoi il a revendu</th><th scope="col">Résultat</th></tr></thead>
+        <tbody id="n-ordres"></tbody>
+      </table>
+    </div>
+    <p class="rien" id="n-rien" hidden></p>
+    <p class="total" id="n-total"></p>
+  </section>
+
+  <section class="face" aria-labelledby="t-face" id="bloc-face">
+    <h2 id="t-face">La vidéo, et la même règle sur les vrais prix</h2>
+    <div class="face-grille">
+      <article class="panneau"><p class="lib">Dans la vidéo, en une nuit</p><p class="moyen" id="f-video"></p><p class="note" id="f-video-note"></p></article>
+      <article class="panneau"><p class="lib" id="f-vrai-lib"></p><p class="moyen" id="f-vrai"></p><p class="note" id="f-vrai-note"></p></article>
+    </div>
+  </section>
+
+  <details class="panneau reste" id="reste">
+    <summary id="reste-titre">Mes autres robots (ils placent sur des semaines, pas sur des minutes)</summary>
+    <div class="dedans">
+      <p class="phrase" id="phrase"></p>
+      <div>
+        <p class="lib">Argent du robot principal</p>
+        <p class="moyen" id="valeur"></p>
+        <p class="note" id="resultat"></p>
+      </div>
+      <div>
+        <p class="lib">Où est cet argent</p>
+        <div class="barre" id="barre" role="img"></div>
+        <ul class="legende" id="legende"></ul>
+      </div>
+      <div class="pourquoi"><p class="lib">Pourquoi</p><p id="pourquoi"></p></div>
+      <p class="note" id="quand"></p>
+      <div>
+        <div class="titre-fil">
+          <h2 id="t-fil">Ce qu'ils ont fait</h2>
+          <div class="segments" id="periode" role="group" aria-labelledby="t-fil"></div>
+        </div>
+        <div id="fil"></div>
+      </div>
+      <div id="autres">
+        <h2 id="autres-titre">Les autres robots à l'essai</h2>
+        <div id="autres-liste"></div>
+        <p class="lib" id="comparer-titre" style="margin-top:14px">Pour comparer : 200 € placés une seule fois, sans robot, et jamais touchés</p>
+        <div id="comparer-liste"></div>
+      </div>
+    </div>
+  </details>
+
+  <p class="pied" id="pied"></p>
+</div>
+
+<script type="application/json" id="donnees">{"genere": "2026-12-24T18:55:38Z", "arret": false, "controle_bon": true, "principal": {"valeur": 200.0, "depart": 200.0, "euros": 200.0, "places": [], "pourquoi": "Le bitcoin et l'ether baissent depuis des semaines. Le robot n'achète que quand les prix remontent : pour l'instant, il attend.", "arrete": false}, "autres": [{"nom": "Le robot n° 2", "idee": "La même idée que le principal, avec une autre façon de calculer.", "valeur": 200.0, "tient": "Tout son argent est gardé en euros."}, {"nom": "Le robot n° 3", "idee": "Il achète dès qu'un prix dépasse ses derniers sommets.", "valeur": 199.91, "tient": "Il a 9,26 € de bitcoin, le reste en euros."}, {"nom": "Le robot conseillé par Claude", "idee": "Claude lit les actus chaque jour et dit combien placer.", "valeur": 200.0, "tient": "Tout son argent est gardé en euros."}, {"nom": "Le robot qui mise double", "idee": "Comme le principal, mais il mise deux fois plus.", "valeur": 200.0, "tient": "Tout son argent est gardé en euros."}], "comparer": [{"nom": "Moitié bitcoin, moitié ether", "valeur": 198.27}, {"nom": "23 % placés, le reste en euros", "valeur": 199.6}], "actions": [{"t": "2026-12-24T17:01:40Z", "genre": "regarde", "texte": "Les robots ont regardé les prix. Rien acheté, rien vendu."}, {"t": "2026-12-24T16:57:41Z", "genre": "regarde", "texte": "Les robots ont regardé les prix. Rien acheté, rien vendu."}, {"t": "2026-12-24T15:50:55Z", "genre": "regarde", "texte": "Les robots ont regardé les prix. Rien acheté, rien vendu."}, {"t": "2026-12-24T12:20:03Z", "genre": "regarde", "texte": "Les robots ont regardé les prix. Rien acheté, rien vendu."}, {"t": "2026-12-24T06:25:41Z", "genre": "regarde", "texte": "Les robots ont regardé les prix. Rien acheté, rien vendu."}, {"t": "2026-12-24T01:33:01Z", "genre": "claude", "texte": "Claude a lu les actus du jour. Son conseil : ne rien acheter pour l'instant.", "detail": "Les deux cours restent sous leurs quatre moyennes et la règle de tendance est à zéro, tandis que l'inflation sous-jacente américaine au plus haut depuis trois ans et un taux à 10 ans de 5,02 % font craindre des hausses de taux. La trêve commerciale prolongée entre les États-Unis et la Chine est un point positif, mais trop indirect pour payer des frais d'entrée alors que le rebond du bitcoin s'essouffle déjà.", "titre_detail": "Lire son explication"}, {"t": "2026-12-24T01:32:40Z", "genre": "regarde", "texte": "Les robots ont regardé les prix. Rien acheté, rien vendu."}, {"t": "2026-12-23T23:50:03Z", "genre": "regarde", "texte": "Les robots ont regardé les prix. Rien acheté, rien vendu."}, {"t": "2026-12-23T23:26:57Z", "genre": "regarde", "texte": "Les robots ont regardé les prix. Rien acheté, rien vendu."}, {"t": "2026-12-23T23:22:29Z", "genre": "regarde", "texte": "Les robots ont regardé les prix. Rien acheté, rien vendu."}, {"t": "2026-12-23T22:57:34Z", "genre": "regarde", "texte": "Les robots ont regardé les prix. Rien acheté, rien vendu."}, {"t": "2026-12-23T22:55:30Z", "genre": "claude", "texte": "Claude a lu les actus du jour. Son conseil : ne rien acheter pour l'instant.", "detail": "Les deux cours restent sous leurs quatre moyennes et la règle de tendance reste à zéro, tandis que l'inflation américaine en hausse et un taux à 10 ans de 5,02 % pèsent sur les actifs risqués. Le rebond lié à la publication sur la cryptographie post-quantique s'est déjà en partie effacé et ne justifie pas de payer des frais pour entrer.", "titre_detail": "Lire son explication"}, {"t": "2026-12-23T22:27:44Z", "genre": "achat", "texte": "Le robot n° 3 a acheté pour 9,28 € de bitcoin.", "detail": "Prix du bitcoin à ce moment-là : 44 169,77 €. Frais comptés : 0,07 €. C'est du faux argent, mais le prix est le vrai.", "titre_detail": "Voir le détail", "principal": false}], "nuit": {"capital": 298.0, "compte": 298.0, "compte_video": 298.0, "depart": "2026-12-24T17:00:48Z", "jusqu_a": "2026-12-24T16:59:00Z", "achats": 0, "gagnes": 0, "perdus": 0, "arrete": false, "position": null, "regle": {"pieces": ["ETHUSDT", "SOLUSDT", "XRPUSDT", "BNBUSDT", "DOGEUSDT", "HYPEUSDT", "BTCUSDT"], "capital": 298.0, "chute": 0.005, "fenetre": 5, "vert": true, "genre": "fixe", "objectif": 0.006, "coupe": 0.003, "duree": 10, "nuit_seule": true, "frais": 0.0005, "ecart": 0.0002, "mise": 1.0, "mise_video": 7.0}, "reprise": {"a_acheter": null, "compte": 298.0, "compte_video": 298.0, "jusqu_a": 29968858, "position": null}, "ventes": [], "monnaies": [{"nom": "Ether", "sigle": "ETH", "piece": "ETHUSDT", "du": "de l'ether", "prix": 1580.27, "variation": 0.05107999999999999, "courbe": [1512.21, 1515.07, 1522.91, 1519.19, 1519.73, 1526.26, 1525.57, 1531.26, 1535.07, 1529.91, 1531.75, 1544.66, 1540.93, 1554.06, 1567.52, 1573.42, 1567.21, 1563.85, 1569.33, 1567.84, 1575.14, 1578.29, 1582.32, 1580.0]}, {"nom": "Solana", "sigle": "SOL", "piece": "SOLUSDT", "du": "du solana", "prix": 61.45, "variation": 0.047560000000000005, "courbe": [59.55, 59.4, 59.27, 58.9, 58.95, 59.24, 58.95, 59.1, 59.13, 59.11, 59.15, 59.62, 59.56, 59.78, 60.21, 60.44, 60.35, 60.5, 60.66, 60.48, 61.05, 61.38, 61.51, 61.4]}, {"nom": "XRP", "sigle": "XRP", "piece": "XRPUSDT", "du": "du XRP", "prix": 0.8187, "variation": 0.0737, "courbe": [0.7724, 0.7706, 0.773, 0.7709, 0.7732, 0.7752, 0.7732, 0.7744, 0.776, 0.7793, 0.7815, 0.7855, 0.7851, 0.7901, 0.7914, 0.789, 0.786, 0.7887, 0.7882, 0.7936, 0.8115, 0.82, 0.8186, 0.8187]}, {"nom": "BNB", "sigle": "BNB", "piece": "BNBUSDT", "du": "du BNB", "prix": 468.5, "variation": 0.0425, "courbe": [452.4, 453.6, 455.2, 453.6, 453.7, 454.0, 452.8, 453.7, 453.9, 453.2, 453.8, 457.4, 456.8, 459.8, 463.2, 463.3, 461.1, 463.1, 463.9, 464.1, 465.8, 466.5, 468.8, 468.6]}, {"nom": "Dogecoin", "sigle": "DOGE", "piece": "DOGEUSDT", "du": "du dogecoin", "prix": 0.05076, "variation": 0.04337, "courbe": [0.04916, 0.04936, 0.04955, 0.04942, 0.04958, 0.0498, 0.04956, 0.04977, 0.04986, 0.04994, 0.04998, 0.05013, 0.04994, 0.05015, 0.05047, 0.05048, 0.05012, 0.05019, 0.05018, 0.05032, 0.05064, 0.0509, 0.05079, 0.05079]}, {"nom": "Hyperliquid", "sigle": "HYPE", "piece": "HYPEUSDT", "du": "du hyperliquid", "prix": 69.59, "variation": 0.03881, "courbe": [69.06, 68.54, 68.34, 67.78, 68.05, 68.21, 68.45, 68.39, 68.18, 68.27, 68.6, 69.36, 69.24, 69.14, 69.74, 69.67, 69.68, 69.03, 69.27, 69.18, 69.23, 69.06, 69.61, 69.72]}, {"nom": "Bitcoin", "sigle": "BTC", "piece": "BTCUSDT", "du": "du bitcoin", "prix": 49726.96, "variation": 0.06355000000000001, "courbe": [46915.72, 47087.08, 47199.51, 46967.82, 47067.6, 47067.71, 47024.43, 47113.61, 47171.81, 47168.4, 47199.45, 47743.94, 47624.14, 47820.59, 48089.55, 48248.32, 48223.17, 48318.37, 48505.62, 48579.28, 49049.29, 49370.35, 49793.51, 49737.33]}], "rejeu": {"du": "2026-06-27", "au": "2026-12-24", "jours": 180, "achats": 865, "gagnes": 262, "nuits_avec_achat": 122, "nuits_gagnantes": 23, "compte": 82.14, "compte_video": 0.03, "meilleure_nuit": 0.01, "pire_nuit": -0.1804, "meilleure_nuit_video": 0.0712, "pire_nuit_video": -0.7614, "variantes": 364, "variantes_gagnantes_120": 2, "variantes_gagnantes_60": 0, "video": {"depart": 298, "gain": 2101.5, "ordres": 166, "gagnes": 58, "coupes": 25, "ordres_lisibles": 14, "ordres_vrais": 0}}}}</script>
+<script>
+/*MOTEUR-DEBUT*/
+/* La règle du robot de nuit, traduite ligne pour ligne de robot/nuit.py (rejoue, la_nuit). La page la rejoue à chaque minute
+   fermée, en partant de l'état écrit au dernier passage du vrai robot : mêmes prix, mêmes calculs, donc mêmes achats. Vérifié
+   contre le code Python sur six mois de vrais prix (test/nuit/parite_page.py). Si nuit.py change, ce bloc change avec lui. */
+function creeMoteur(R) {
+  "use strict";
+  const PIECES = R.pieces;
+  function dernierDimanche(annee, mois) {              // minute UTC du dernier dimanche du mois à 01:00 UTC
+    const t = Date.UTC(annee, mois - 1, 31, 1, 0, 0) / 1000;
+    return Math.floor((t - new Date(t * 1000).getUTCDay() * 86400) / 60);
+  }
+  function decalageParis(m) {
+    const annee = new Date(m * 60000).getUTCFullYear();
+    return dernierDimanche(annee, 3) <= m && m < dernierDimanche(annee, 10) ? 120 : 60;
+  }
+  function laNuit(m) {
+    const heure = Math.floor((m + decalageParis(m)) / 60) % 24;
+    return heure >= 22 || heure < 6;
+  }
+  function bonne(o, h, b, c) { return b > 0 && b <= Math.min(o, c) + 1e-12 && h >= Math.max(o, c) - 1e-12; }
+  /* bougies : Map minute -> {pièce: [ouverture, haut, bas, clôture]} ; minutes : les minutes à traiter, dans l'ordre. Celles
+     d'avant etat.jusqu_a ne servent qu'à connaître les plus hauts récents. Modifie etat, renvoie les événements. */
+  function rejoue(etat, bougies, minutes) {
+    const evenements = [], hauts = {};
+    for (const p of PIECES) hauts[p] = [];
+    for (const m of minutes) {
+      const prix = bougies.get(m);
+      if (!prix) continue;
+      const vivant = m > etat.jusqu_a;
+      if (vivant) {
+        const voulu = etat.a_acheter;
+        etat.a_acheter = null;
+        if (voulu && !etat.position && voulu.m === m - 1 && prix[voulu.piece]) {
+          const achat = prix[voulu.piece][0] * (1 + R.ecart);
+          etat.position = { piece: voulu.piece, prix: achat, m: m, coupe: achat * (1 - R.coupe), objectif: achat * (1 + R.objectif), fin: m + R.duree - 1, haut: achat };
+          evenements.push({ type: "achat", piece: voulu.piece, prix: achat, m: m });
+        }
+        const pos = etat.position;
+        if (pos && prix[pos.piece]) {
+          const o = prix[pos.piece][0], h = prix[pos.piece][1], b = prix[pos.piece][2], c = prix[pos.piece][3];
+          let vente = null, raison = null;
+          if (b <= pos.coupe) { vente = Math.min(o, pos.coupe) * (1 - R.ecart); raison = "coupe"; }
+          else if (R.genre === "fixe" && h >= pos.objectif) { vente = Math.max(o, pos.objectif); raison = "objectif"; }
+          else if (m >= pos.fin) { vente = c * (1 - R.ecart); raison = "temps"; }
+          else if (R.genre === "suit") { pos.haut = Math.max(pos.haut, h); pos.coupe = Math.max(pos.coupe, pos.haut * (1 - R.objectif)); }
+          if (vente) {
+            const net = vente / pos.prix - 1 - 2 * R.frais;
+            etat.compte *= Math.max(0, 1 + R.mise * net);
+            etat.compte_video *= Math.max(0, 1 + R.mise_video * net);
+            evenements.push({ type: "vente", piece: pos.piece, prix: vente, m: m, raison: raison, achat: pos.prix, m_achat: pos.m, net: net, compte: etat.compte, compte_video: etat.compte_video });
+            etat.position = null;
+          }
+        }
+      }
+      for (const p of PIECES) {
+        if (prix[p]) {
+          const l = hauts[p];
+          if (l.length && l[l.length - 1][0] !== m - 1) l.length = 0;
+          l.push([m, prix[p][1]]);
+          if (l.length > R.fenetre) l.splice(0, l.length - R.fenetre);
+        }
+      }
+      if (vivant) {
+        if (!etat.position && (laNuit(m) || !R.nuit_seule)) {
+          for (const p of PIECES) {
+            if (prix[p] && hauts[p].length === R.fenetre) {
+              let maxi = -Infinity;
+              for (const x of hauts[p]) if (x[1] > maxi) maxi = x[1];
+              if (prix[p][3] <= maxi * (1 - R.chute) && (prix[p][3] > prix[p][0] || !R.vert)) { etat.a_acheter = { piece: p, m: m }; break; }
+            }
+          }
+        }
+        etat.jusqu_a = m;
+      }
+    }
+    return evenements;
+  }
+  return { rejoue: rejoue, laNuit: laNuit, decalageParis: decalageParis, bonne: bonne };
+}
+/*MOTEUR-FIN*/
+</script>
+<script>
+(function () {
+  "use strict";
+  const D = JSON.parse(document.getElementById("donnees").textContent);
+  const N = D.nuit;
+  const $ = id => document.getElementById(id);
+  const el = (balise, classe, texte) => { const e = document.createElement(balise); if (classe) e.className = classe; if (texte != null) e.textContent = texte; return e; };
+  const svg = (balise, attributs) => { const e = document.createElementNS("http://www.w3.org/2000/svg", balise); for (const k in attributs) e.setAttribute(k, attributs[k]); return e; };
+  const vide = boite => { while (boite.firstChild) boite.removeChild(boite.firstChild); };
+  const GENERE = Date.parse(D.genere), CHARGE = Date.now();
+  const PARIS = "Europe/Paris";
+  const ADRESSE = "https://loudolb1-ops.github.io/robot-en-direct/";
+  const calme = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+
+  const nombre = (x, d) => new Intl.NumberFormat("fr-FR", { minimumFractionDigits: d, maximumFractionDigits: d }).format(x);
+  const dollars = x => nombre(x, 2) + " $";
+  const signe = x => (Math.round(x * 100) === 0 ? "0,00 $" : (x > 0 ? "+" : "−") + nombre(Math.abs(x), 2) + " $");
+  const prix = x => nombre(x, x >= 100 ? 2 : x >= 1 ? 3 : 5) + " $";
+  const pourcent = x => nombre(x * 100, 2) + " %";
+  const euros = x => new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(x);
+  const fHeure = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: PARIS });
+  const fHeureS = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: PARIS });
+  const fJour = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: PARIS });
+  const fDate = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", timeZone: PARIS });
+  const fCle = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: PARIS });
+  const fHorloge = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23", timeZone: PARIS });
+  const secondeParis = ms => { const p = fHorloge.formatToParts(ms), n = t => Number(p.find(x => x.type === t).value); return n("hour") * 3600 + n("minute") * 60 + n("second"); };
+  const cleNuit = ms => fCle.format(ms - 6 * 3600e3);                 // la nuit du 24 va du 24 à 22 h au 25 à 6 h
+  const laNuit = ms => { const h = Math.floor(secondeParis(ms) / 3600); return h >= 22 || h < 6; };
+  const nomNuit = cle => { const a = Date.parse(cle + "T12:00:00Z"); return "Nuit du " + fDate.format(a).split(" ")[0] + " au " + fDate.format(a + 864e5); };
+  function duree(ms) {
+    const m = Math.max(0, Math.round(ms / 60000));
+    if (m < 2) return "un instant";
+    if (m < 60) return m + " minutes";
+    const h = Math.floor(m / 60), r = m % 60;
+    if (h < 24) return h + " h" + (r ? " " + String(r).padStart(2, "0") : "");
+    const j = Math.floor(h / 24);
+    return j + " jour" + (j > 1 ? "s" : "");
+  }
+  const pluriel = (n, mot) => n + " " + mot + (n > 1 ? "s" : "");
+  const COULEUR = { gain: "#2fd89a", perte: "#ff5c6c", encre: "#f4f4f6" };
+  function eclair(e, monte) { if (!calme && e.animate) e.animate([{ color: monte ? COULEUR.gain : COULEUR.perte }, { color: COULEUR.encre }], { duration: 900, easing: "ease-out" }); }
+
+  /* ================= le robot de nuit : ce qui vient du dernier passage ================= */
+  const R = N ? N.regle : null;
+  const M = N && N.reprise && R && R.pieces ? creeMoteur(R) : null;
+  const ETAT = M ? JSON.parse(JSON.stringify(N.reprise)) : null;       // l'état du robot ; la page le fait avancer minute par minute
+  const MONNAIES = N ? N.monnaies : [];
+  const PAR = {};
+  MONNAIES.forEach(m => { PAR[m.piece] = m; });
+  const JETONS = { ETH: ["#627eea", "#fff"], SOL: ["#9945ff", "#fff"], XRP: ["#5b6788", "#fff"], BNB: ["#f0b90b", "#1a1300"], DOGE: ["#c8ad45", "#1a1300"], HYPE: ["#50d2c1", "#06201c"], BTC: ["#f7931a", "#1f1000"] };
+  function jeton(sigle) {
+    const j = el("span", "jeton", sigle.charAt(0)); j.setAttribute("aria-hidden", "true");
+    const c = JETONS[sigle] || ["#5b6788", "#fff"]; j.style.background = c[0]; j.style.color = c[1]; return j;
+  }
+  const VENTES = N ? N.ventes.map(v => Object.assign({}, v, { ms: Date.parse(v.t), msAchat: Date.parse(v.achat_t) })).sort((a, b) => b.ms - a.ms) : [];
+  let nAchats = N ? N.achats : 0, nGagnes = N ? N.gagnes : 0, nPerdus = N ? N.perdus : 0;
+  let periodeNuit = "nuit";
+
+  /* ================= le direct : les prix à la seconde, la règle à la minute ================= */
+  const hote = location.hostname;
+  const PEUT = !!M && (/(^|\.)github\.io$/.test(hote) || location.protocol === "file:" || hote === "localhost" || hote === "127.0.0.1");
+  const FLUX = ["wss://data-stream.binance.vision", "wss://stream.binance.com:9443"];
+  const PRIX = ["https://data-api.binance.vision", "https://api.binance.com"];
+  const cache = new Map();          // minute -> {pièce: [ouverture, haut, bas, clôture]}, minutes fermées seulement
+  const enCours = {};               // pièce -> la minute en train de se faire
+  const vif = {};                   // pièce -> {prix, ouv24}
+  const fermee = {};                // pièce -> dernière minute fermée reçue
+  let decalage = 0, calee = false, direct = false, dernierRecu = 0, confirme = 0, occupe = false, premiere = true, prochainEssai = 0, attente = 5000;
+  const maintenant = () => Date.now() + decalage;
+  const minuteEnCours = () => Math.floor(maintenant() / 60000);
+
+  function range(piece, m, o, h, b, c, close) {
+    if (!M.bonne(o, h, b, c)) return;
+    if (close) {
+      let ligne = cache.get(m);
+      if (!ligne) { ligne = {}; cache.set(m, ligne); }
+      ligne[piece] = [o, h, b, c];
+      if (!(fermee[piece] >= m)) fermee[piece] = m;
+      if (enCours[piece] && enCours[piece].m <= m) delete enCours[piece];
+    } else enCours[piece] = { m: m, o: o, h: h, b: b, c: c };
+  }
+  const complete = m => { const l = cache.get(m); return !!l && R.pieces.every(p => l[p]); };
+
+  async function minutes(piece, debut, fin) {
+    for (const base of PRIX) {
+      try {
+        let t = debut;
+        while (t <= fin) {
+          const r = await fetch(base + "/api/v3/klines?symbol=" + piece + "&interval=1m&startTime=" + t * 60000 + "&endTime=" + fin * 60000 + "&limit=1000", { cache: "no-store" });
+          if (!r.ok) throw new Error("réponse " + r.status);
+          const lot = await r.json();
+          for (const k of lot) range(piece, Math.round(k[0] / 60000), +k[1], +k[2], +k[3], +k[4], k[6] < maintenant());
+          if (lot.length < 1000) break;
+          t = Math.round(lot[lot.length - 1][0] / 60000) + 1;
+        }
+        return true;
+      } catch (e) { /* on essaie l'autre adresse */ }
+    }
+    return false;
+  }
+
+  async function regleHeure() {                       // l'horloge de cet appareil peut être fausse : on se cale sur celle des prix
+    for (const base of PRIX) {
+      try {
+        const r = await fetch(base + "/api/v3/time", { cache: "no-store" });
+        if (!r.ok) continue;
+        const d = await r.json();
+        if (!calee && d.serverTime) { decalage = d.serverTime - Date.now(); calee = true; }
+        return;
+      } catch (e) { /* on essaie l'autre adresse */ }
+    }
+  }
+
+  async function rattrape() {
+    if (occupe || !PEUT) return;
+    occupe = true;
+    const avant = ETAT.jusqu_a;
+    try {
+      if (!calee) await regleHeure();
+      if (!calee) return;
+      const fin = minuteEnCours();
+      const debut = Math.min(ETAT.jusqu_a + 1 - R.fenetre, premiere ? fin - 75 : fin);
+      if (fin - debut > 45 * 1440) return;                      // page vieille de plus de 45 jours : elle reste figée
+      const ok = await Promise.all(R.pieces.map(p => minutes(p, debut, fin)));
+      if (ok.every(Boolean)) {
+        premiere = false;
+        let commune = Infinity;
+        for (const p of R.pieces) commune = Math.min(commune, fermee[p] || 0);
+        // une monnaie sans prix sur une minute ne bloque pas plus de 90 secondes : comme le vrai robot, on avance sans elle
+        confirme = Math.max(confirme, Math.min(commune, minuteEnCours() - 1), Math.floor((maintenant() - 90000) / 60000) - 1);
+        avance();
+        enDirect();
+        MONNAIES.forEach(peintTuile);
+      }
+    } finally {
+      occupe = false;
+      attente = ETAT.jusqu_a > avant ? 5000 : Math.min(60000, attente * 2);
+      prochainEssai = Date.now() + attente;
+    }
+  }
+
+  function avance() {
+    if (!M || N.arrete) return;
+    let limite = ETAT.jusqu_a;
+    const bout = Math.max(confirme, minuteEnCours() - 1);
+    for (let m = ETAT.jusqu_a + 1; m <= bout; m++) { if (complete(m) || m <= confirme) limite = m; else break; }
+    if (limite <= ETAT.jusqu_a) return;
+    const depuis = ETAT.jusqu_a + 1 - R.fenetre, pas = limite - ETAT.jusqu_a <= 6;
+    const liste = m => { const l = []; for (let k = depuis; k <= m; k++) if (cache.has(k)) l.push(k); return l; };
+    if (pas) {
+      for (let m = ETAT.jusqu_a + 1; m <= limite; m++) { if (!cache.has(m)) continue; const ev = M.rejoue(ETAT, cache, liste(m).filter(k => k >= m - R.fenetre)); note(ev); raconte(m, ev); }
+    } else note(M.rejoue(ETAT, cache, liste(limite)));
+    const vieux = Math.min(ETAT.jusqu_a - 12, minuteEnCours() - 130);
+    for (const k of Array.from(cache.keys())) if (k < vieux) cache.delete(k);
+    courbe(); ordres(); peintCompte(true); MONNAIES.forEach(peintTuile);
+  }
+
+  function note(evenements) {
+    for (const e of evenements) {
+      if (e.type === "vente") {
+        const m = PAR[e.piece] || { nom: e.piece, sigle: e.piece };
+        const gain = e.compte - e.compte / Math.max(1e-12, 1 + R.mise * e.net);
+        VENTES.unshift({ t: new Date(e.m * 60000).toISOString(), achat_t: new Date(e.m_achat * 60000).toISOString(), nom: m.nom, sigle: m.sigle, achat: e.achat, vente: e.prix,
+          raison: e.raison, gain: gain, compte: e.compte, nuit: cleNuit(e.m_achat * 60000), ms: e.m * 60000, msAchat: e.m_achat * 60000 });
+        nAchats++; if (e.net > 0) nGagnes++; else nPerdus++;
+      }
+    }
+  }
+
+  const du = piece => (PAR[piece] && PAR[piece].du) || piece;
+  const nomDe = piece => (PAR[piece] && PAR[piece].nom) || piece;
+  const son = piece => { const n = nomDe(piece); return "son " + (n === n.toUpperCase() ? n : n.toLowerCase()); };
+  const RAISONS = { objectif: "Rebond pris", coupe: "Coupé : ça rebaissait", temps: (R ? R.duree : 10) + " minutes passées" };
+
+  function plusForteBaisse(m) {
+    let pire = null;
+    for (const p of R.pieces) {
+      let maxi = -Infinity, entier = true;
+      for (let k = m - R.fenetre + 1; k <= m; k++) { const l = cache.get(k); if (!l || !l[p]) { entier = false; break; } if (l[p][1] > maxi) maxi = l[p][1]; }
+      if (!entier) continue;
+      const b = cache.get(m)[p], chute = 1 - b[3] / maxi;
+      if (!pire || chute > pire.chute) pire = { piece: p, chute: chute, remonte: b[3] > b[0] };
+    }
+    return pire;
+  }
+
+  /* une ligne par minute fermée, dans les mots de tous les jours */
+  function raconte(m, evenements) {
+    if (m < minuteEnCours() - 8) return;
+    const quand = (m + 1) * 60000, achat = evenements.find(e => e.type === "achat"), vente = evenements.find(e => e.type === "vente");
+    if (achat) dit(quand, "Acheté " + du(achat.piece) + " à " + prix(achat.prix) + ".", true);
+    if (vente) { dit(quand, "Revendu " + du(vente.piece) + " : " + signe(vente.compte - vente.compte / Math.max(1e-12, 1 + R.mise * vente.net)) + ". " + RAISONS[vente.raison] + ".", true); return; }
+    if (achat) return;
+    const pos = ETAT.position;
+    if (pos) { const l = cache.get(m), b = l && l[pos.piece]; if (b) dit(quand, "Il garde " + son(pos.piece) + ". S'il revendait là : " + signe(ETAT.compte * (b[3] * (1 - R.ecart) / pos.prix - 1 - 2 * R.frais)) + "."); return; }
+    if (ETAT.a_acheter && ETAT.a_acheter.m === m) { dit(quand, nomDe(ETAT.a_acheter.piece) + " a chuté puis remonte : il achète.", true); return; }
+    const pire = plusForteBaisse(m);
+    if (!pire) return;
+    const nom = nomDe(pire.piece), seuil = pourcent(R.chute).replace(",00", "");
+    if (!M.laNuit(m) && R.nuit_seule) dit(quand, "Plus forte baisse : " + nom + ", " + pourcent(Math.max(0, pire.chute)) + " en " + R.fenetre + " minutes. Il dort jusqu'à 22 h.");
+    else if (pire.chute >= R.chute) dit(quand, nom + " a chuté de " + pourcent(pire.chute) + ". Il attend que ça remonte.", true);
+    else dit(quand, "Plus forte baisse : " + nom + ", " + pourcent(Math.max(0, pire.chute)) + " en " + R.fenetre + " minutes. Pas assez : il lui faut " + seuil + ".");
+  }
+  function dit(ms, texte, important) {
+    const boite = $("n-flux"), li = el("li", "neuf" + (important ? " fort" : ""));
+    const heure = el("time", null, fHeureS.format(ms)); heure.dateTime = new Date(ms).toISOString();
+    li.append(heure, el("span", null, texte));
+    boite.insertBefore(li, boite.firstChild);
+    while (boite.children.length > 6) boite.removeChild(boite.lastChild);
+    for (let i = 1; i < boite.children.length; i++) boite.children[i].classList.add("vieux");
+    $("bloc-flux").hidden = false;
+  }
+
+  function enDirect() {
+    if (direct) return;
+    direct = true;
+    dit(maintenant(), "Prix en direct branchés. La page se met à jour toute seule.");
+    courbe(); MONNAIES.forEach(peintTuile);
+  }
+
+  /* les prix qui arrivent : une fois par seconde et par monnaie, plus la minute en train de se faire */
+  const sales = new Set();
+  let prevu = false, essai = 0, prise = null, delai = 1000;
+  function recu(d) {
+    dernierRecu = Date.now();
+    if (!direct && calee) enDirect();
+    if (d.E) { const ecart = d.E - Date.now(); decalage = calee ? decalage + (ecart - decalage) * 0.05 : ecart; calee = true; }
+    if (!PAR[d.s]) return;
+    if (d.e === "24hrMiniTicker") vif[d.s] = { prix: +d.c, ouv24: +d.o };
+    else if (d.e === "kline") {
+      const k = d.k, m = Math.round(k.t / 60000);
+      range(d.s, m, +k.o, +k.h, +k.l, +k.c, !!k.x);
+      if (vif[d.s]) vif[d.s].prix = +k.c; else vif[d.s] = { prix: +k.c, ouv24: null };
+      if (k.x && complete(m)) { enDirect(); avance(); }
+    } else return;
+    sales.add(d.s);
+    if (!prevu) { prevu = true; requestAnimationFrame(peintSales); }
+  }
+  function peintSales() {
+    prevu = false;
+    sales.forEach(p => peintTuile(PAR[p]));
+    sales.clear();
+    peintCompte(false); majEnCours();
+  }
+  function branche() {
+    if (!PEUT) return;
+    const flux = R.pieces.map(p => p.toLowerCase()).reduce((l, s) => l.concat([s + "@miniTicker", s + "@kline_1m"]), []).join("/");
+    let ws, fini = false;
+    const reprend = () => { if (fini) return; fini = true; prise = null; essai++; setTimeout(branche, delai); delai = Math.min(15000, delai * 2); };
+    try { ws = new WebSocket(FLUX[essai % FLUX.length] + "/stream?streams=" + flux); } catch (e) { reprend(); return; }
+    prise = ws;
+    ws.onopen = () => { delai = 1000; dernierRecu = Date.now(); rattrape(); };
+    ws.onmessage = e => { let d = null; try { d = JSON.parse(e.data).data; } catch (x) { return; } if (d) recu(d); };
+    ws.onerror = () => { try { ws.close(); } catch (x) { /* déjà fermée */ } };
+    ws.onclose = reprend;
+  }
+
+  /* ================= ce qu'on voit ================= */
+  function nuitVisee() {
+    const t = maintenant();
+    if (laNuit(t)) return { cle: cleNuit(t), nom: "Cette nuit" };
+    return { cle: cleNuit(t - 864e5), nom: "La nuit dernière" };
+  }
+  function netVif() { const pos = ETAT && ETAT.position, v = pos && vif[pos.piece]; return v ? v.prix * (1 - R.ecart) / pos.prix - 1 - 2 * R.frais : null; }
+  function compteVif() { if (!ETAT) return N.compte; const n = netVif(); return n == null ? ETAT.compte : ETAT.compte * Math.max(0, 1 + R.mise * n); }
+
+  function etapes() {
+    const pc = x => nombre(x * 100, 1).replace(",0", "") + " %";
+    const liste = [
+      ["Il surveille 7 monnaies", "seconde par seconde"],
+      ["Il repère une chute", "−" + pc(R.chute) + " en " + R.fenetre + " minutes"],
+      ["Il attend que ça remonte", "une minute suffit"],
+      ["Il achète", "une monnaie à la fois"],
+      ["Il revend le rebond", "dès +" + pc(R.objectif)],
+      ["Sinon il coupe", "à −" + pc(R.coupe) + ", ou après " + R.duree + " minutes"]
+    ];
+    const boite = $("n-etapes"); vide(boite);
+    liste.forEach((e, i) => { const li = el("li"); const texte = el("div"); texte.append(el("p", "quoi", e[0]), el("p", "comment", e[1])); li.append(el("span", "num", String(i + 1)), texte); boite.appendChild(li); });
+    $("n-legende").textContent = "La barre sous chaque monnaie : sa baisse sur les " + R.fenetre + " dernières minutes. Barre pleine = chute de " + pc(R.chute) + " : la nuit, le robot achète.";
+  }
+
+  let largeurCourbe = 0;
+  function courbe() {
+    const boite = $("n-courbe"); vide(boite);
+    const compte = compteVif();
+    const points = [{ ms: Date.parse(N.depart), v: N.capital }].concat(VENTES.slice().reverse().map(v => ({ ms: v.ms, v: v.compte })));
+    points.push({ ms: Math.max(direct ? maintenant() : (ETAT ? (ETAT.jusqu_a + 1) * 60000 : Date.parse(N.jusqu_a)), points[points.length - 1].ms), v: compte });
+    const L = Math.max(280, Math.round(boite.clientWidth || 320)), H = Math.round(Math.min(220, Math.max(130, L * 0.34)));   // une unité = un pixel
+    const g = 6, d = 64, haut = 14, bas = 20;
+    largeurCourbe = L;
+    const t0 = points[0].ms, t1 = Math.max(points[points.length - 1].ms, t0 + 1);
+    let mini = Math.min.apply(null, points.map(p => p.v)), maxi = Math.max.apply(null, points.map(p => p.v));
+    const plat = maxi - mini < 1;
+    if (plat) { mini -= 1; maxi += 1; }
+    const x = ms => g + (ms - t0) / (t1 - t0) * (L - g - d), y = v => haut + (maxi - v) / (maxi - mini) * (H - haut - bas);
+    const dessin = svg("svg", { viewBox: "0 0 " + L + " " + H, role: "img" });
+    dessin.setAttribute("aria-label", "Le compte du robot de nuit depuis son départ : de " + dollars(N.capital) + " à " + dollars(compte) + ".");
+    let trace = "";
+    points.forEach((p, i) => { trace += (i ? " L" : "M") + x(p.ms).toFixed(1) + " " + y(p.v).toFixed(1); if (i < points.length - 1) trace += " L" + x(points[i + 1].ms).toFixed(1) + " " + y(p.v).toFixed(1); });
+    dessin.appendChild(svg("path", { class: "aire", d: trace + " L" + x(t1).toFixed(1) + " " + (H - bas) + " L" + g + " " + (H - bas) + " Z" }));
+    dessin.appendChild(svg("line", { class: "depart", x1: g, x2: L - d, y1: y(N.capital), y2: y(N.capital) }));
+    dessin.appendChild(svg("path", { class: "ligne", d: trace }));
+    const viseur = svg("line", { class: "viseur", y1: haut, y2: H - bas, x1: 0, x2: 0 }); viseur.style.display = "none"; dessin.appendChild(viseur);
+    dessin.appendChild(svg("circle", { class: "pouls" + (direct ? " vivant" : ""), cx: x(t1), cy: y(compte), r: 4 }));
+    dessin.appendChild(svg("circle", { class: "bout", cx: x(t1), cy: y(compte), r: 4 }));
+    const etiquette = (v, texte) => { const t = svg("text", { x: L - d + 6, y: y(v) + 4 }); t.textContent = texte; dessin.appendChild(t); };
+    if (plat) etiquette(compte, dollars(compte));
+    else { etiquette(maxi, dollars(maxi)); if (y(mini) - y(maxi) > 16) etiquette(mini, dollars(mini)); }
+    const pied = svg("text", { x: g, y: H - 4 }); pied.textContent = "départ le " + fDate.format(t0) + " à " + fHeure.format(t0); dessin.appendChild(pied);
+    boite.appendChild(dessin);
+    const bulle = el("div", "bulle"); bulle.hidden = true; boite.appendChild(bulle);
+    const montre = evt => {
+      const r = dessin.getBoundingClientRect(), px = (evt.clientX - r.left) / r.width * L;
+      const ms = t0 + Math.min(1, Math.max(0, (px - g) / (L - g - d))) * (t1 - t0);
+      let p = points[0]; points.forEach(q => { if (q.ms <= ms) p = q; });
+      viseur.style.display = ""; viseur.setAttribute("x1", x(ms)); viseur.setAttribute("x2", x(ms));
+      bulle.hidden = false; bulle.textContent = fDate.format(ms) + " " + fHeure.format(ms) + " : " + dollars(p.v);
+      bulle.style.left = Math.min(r.width - 70, Math.max(70, x(ms) / L * r.width)) + "px";
+    };
+    dessin.addEventListener("pointermove", montre); dessin.addEventListener("pointerdown", montre);
+    dessin.addEventListener("pointerleave", () => { bulle.hidden = true; viseur.style.display = "none"; });
+  }
+
+  let dernierCompte = null, statsVues = "";
+  function peintCompte(force) {
+    const compte = compteVif(), texte = dollars(compte), boite = $("n-compte");
+    if (boite.textContent !== texte) { if (dernierCompte != null && direct) eclair(boite, compte > dernierCompte); boite.textContent = texte; dernierCompte = compte; force = true; }
+    if (!force) return;
+    const ecart = compte - N.capital, tient = ETAT && ETAT.position;
+    $("n-resultat").textContent = "Parti de " + dollars(N.capital) + ", comme dans la vidéo. " + (Math.round(ecart * 100) === 0 ? "Pour l'instant : ni gagné, ni perdu." : ecart > 0 ? "Il gagne " + dollars(ecart) + (tient ? " pour l'instant." : ".") : "Il perd " + dollars(-ecart) + (tient ? " pour l'instant." : "."));
+    const meilleur = VENTES.reduce((m, v) => Math.max(m, v.gain), 0);
+    const stats = [["Achats", String(nAchats)], ["Gagnés", String(nGagnes)], ["Perdus", String(nPerdus)], ["Meilleur", meilleur > 0 ? signe(meilleur) : "aucun"]];
+    if (JSON.stringify(stats) !== statsVues) {
+      statsVues = JSON.stringify(stats);
+      const dl = $("n-stats"); vide(dl);
+      stats.forEach(s => { const d = el("div"); d.append(el("dt", null, s[0]), el("dd", null, s[1])); dl.appendChild(d); });
+    }
+    const video = ETAT ? ETAT.compte_video : N.compte_video;
+    $("n-video").textContent = nAchats ? "Avec la mise de la vidéo (7 fois plus gros, avec de l'argent emprunté), ce compte serait à " + dollars(video) + "." : "";
+    $("n-video").hidden = !nAchats;
+  }
+
+  /* les sept monnaies : construites une fois, puis seuls les chiffres changent */
+  const T = {};
+  function tuiles() {
+    const boite = $("n-monnaies"); vide(boite);
+    MONNAIES.forEach(m => {
+      const tuile = el("article", "tuile"), haut = el("div", "haut");
+      const bouge = el("span", "bouge"), fleche = el("span", "fleche"), variation = document.createTextNode("");
+      bouge.append(fleche, variation); bouge.title = "Depuis 24 heures";
+      haut.append(jeton(m.sigle), el("span", "nom", m.nom), bouge);
+      const p = el("p", "prix");
+      const dessin = svg("svg", { viewBox: "0 0 200 34", preserveAspectRatio: "none", role: "img" });
+      const fond = svg("path", { class: "fond-trace" }), trace = svg("path", { class: "trace" });
+      dessin.append(fond, trace);
+      const jauge = el("div", "jauge"), remplie = el("i"); jauge.appendChild(remplie);
+      const pied = el("p", "pied-tuile"), lib = el("span"), val = el("b"); pied.append(lib, val);
+      tuile.append(haut, p, dessin, jauge, pied);
+      boite.appendChild(tuile);
+      T[m.piece] = { tuile: tuile, bouge: bouge, fleche: fleche, variation: variation, prix: p, dessin: dessin, fond: fond, trace: trace, jauge: jauge, remplie: remplie, lib: lib, val: val, dernier: null, chute: null, chuteVue: 0 };
+    });
+  }
+  function chuteVive(piece) {
+    const v = vif[piece], t = T[piece], cur = minuteEnCours();
+    if (!v) return null;
+    let maxi = v.prix, entier = true;
+    const ec = enCours[piece];
+    if (ec && ec.m === cur && ec.h > maxi) maxi = ec.h;
+    for (let m = cur - R.fenetre + 1; m < cur; m++) {
+      const l = cache.get(m), b = l && l[piece] ? l[piece][1] : (ec && ec.m === m ? ec.h : null);
+      if (b == null) { entier = false; break; }
+      if (b > maxi) maxi = b;
+    }
+    if (entier) { t.chute = Math.max(0, 1 - v.prix / maxi); t.chuteVue = Date.now(); }
+    return Date.now() - t.chuteVue < 15000 ? t.chute : null;      // le temps que la minute qui vient de finir arrive
+  }
+  function peintTuile(m) {
+    const t = T[m.piece], v = vif[m.piece];
+    if (!t) return;
+    const p = v ? v.prix : m.prix, variation = v && v.ouv24 ? v.prix / v.ouv24 - 1 : m.variation;
+    if (p == null) t.prix.textContent = "prix indisponible";
+    else if (p !== t.dernier) { t.prix.textContent = prix(p); if (t.dernier != null && direct) eclair(t.prix, p > t.dernier); t.dernier = p; }
+    t.bouge.hidden = variation == null;
+    if (variation != null) {
+      const monte = variation >= 0;
+      t.fleche.className = "fleche " + (monte ? "haut-f" : "bas-f"); t.fleche.textContent = monte ? "▲" : "▼";
+      t.variation.textContent = (monte ? "+" : "−") + pourcent(Math.abs(variation));
+    }
+    let serie = null;
+    if (direct && v) {
+      serie = [];
+      const cur = minuteEnCours();
+      for (let k = cur - 60; k < cur; k++) { const l = cache.get(k); if (l && l[m.piece]) serie.push(l[m.piece][3]); }
+      serie.push(v.prix);
+    }
+    const heure = !!serie && serie.length >= 10;
+    if (!heure) serie = m.courbe && m.courbe.length > 1 ? m.courbe : null;
+    if (serie && serie.length > 1) {
+      const lo = Math.min.apply(null, serie), hi = Math.max.apply(null, serie), n = serie.length;
+      const pts = serie.map((x, i) => (i / (n - 1) * 200).toFixed(1) + " " + (3 + (hi - x) / ((hi - lo) || 1) * 28).toFixed(1));
+      t.trace.setAttribute("d", "M" + pts.join(" L")); t.fond.setAttribute("d", "M" + pts.join(" L") + " L200 34 L0 34 Z");
+      t.dessin.setAttribute("aria-label", heure ? "Prix depuis une heure" : "Prix sur 24 heures");
+      t.dessin.style.display = "";
+    } else t.dessin.style.display = "none";
+    const pos = ETAT && ETAT.position && ETAT.position.piece === m.piece ? ETAT.position : null;
+    const chute = direct ? chuteVive(m.piece) : null;
+    t.tuile.classList.toggle("tenue", !!pos);
+    t.tuile.classList.toggle("chute", !pos && chute != null && chute >= R.chute);
+    t.jauge.hidden = chute == null;
+    if (chute != null) t.remplie.style.width = Math.min(100, chute / R.chute * 100).toFixed(1) + "%";
+    if (pos) { const n = netVif(); t.lib.textContent = "Acheté à " + prix(pos.prix); t.val.textContent = n == null ? "" : signe(ETAT.compte * R.mise * n); }
+    else if (chute != null) { t.lib.textContent = chute >= R.chute ? "Chute repérée" : "Baisse en " + R.fenetre + " min"; t.val.textContent = pourcent(chute); }
+    else { t.lib.textContent = direct ? "Baisse en " + R.fenetre + " min" : "Prix sur 24 heures"; t.val.textContent = direct ? "…" : ""; }
+  }
+
+  function temps(s) {
+    const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), r = s % 60, deux = x => String(x).padStart(2, "0");
+    return (h ? h + " h " + deux(m) + " min " : m ? m + " min " : "") + deux(r) + " s";
+  }
+  let vise = -1;
+  function robotDeNuit() {
+    const t = maintenant(), nuit = laNuit(t), pos = ETAT && ETAT.position;
+    const etat = $("n-etat"); etat.textContent = nuit ? "au travail" : "au repos"; etat.className = "etat" + (nuit ? " actif" : "");
+    const s = secondeParis(t), reste = ((nuit ? 6 : 22) * 3600 - s + 86400) % 86400;
+    $("n-rebours-lib").textContent = nuit ? "Il travaille encore" : "Il reprend dans";
+    $("n-rebours").textContent = temps(reste);
+    const achete = ETAT && ETAT.a_acheter && direct && ETAT.a_acheter.m === ETAT.jusqu_a && ETAT.jusqu_a >= minuteEnCours() - 1;
+    let enChute = null;
+    if (direct && nuit && !pos) MONNAIES.forEach(m => { const t2 = T[m.piece]; if (!enChute && t2 && t2.chute != null && Date.now() - t2.chuteVue < 15000 && t2.chute >= R.chute) enChute = m; });
+    $("n-maintenant").textContent = pos ? "Il a acheté " + du(pos.piece) + " à " + fHeure.format(pos.m * 60000) + ". Il revend dès " + prix(pos.objectif) + ", ou coupe sous " + prix(pos.coupe) + "."
+      : achete ? nomDe(ETAT.a_acheter.piece) + " a chuté puis remonte : il achète dans un instant."
+      : enChute ? enChute.nom + " chute. Il attend que ça remonte pour acheter."
+      : nuit ? "Il guette une chute sur ses 7 monnaies."
+      : "Il dort. Il reprend ce soir à 22 h.";
+    const allume = pos ? [0, 0, 0, 0, 1, 1] : [nuit ? 1 : 0, enChute ? 1 : 0, enChute ? 1 : 0, achete ? 1 : 0, 0, 0];
+    Array.prototype.forEach.call($("n-etapes").children, (li, i) => li.classList.toggle("allume", !!allume[i]));
+  }
+  function balaie() {                                              // le regard du robot qui passe d'une monnaie à l'autre
+    const actif = direct && !calme && !document.hidden && laNuit(maintenant()) && !(ETAT && ETAT.position) && Date.now() - dernierRecu < 20000;
+    MONNAIES.forEach((m, i) => T[m.piece] && T[m.piece].tuile.classList.toggle("vise", actif && i === (vise + 1) % MONNAIES.length));
+    if (actif) vise = (vise + 1) % MONNAIES.length;
+  }
+
+  let celluleVive = null, celluleGarde = null;
+  function majEnCours() {
+    const pos = ETAT && ETAT.position;
+    if (!pos || !celluleVive) return;
+    const n = netVif();
+    if (n != null) { const g = ETAT.compte * R.mise * n; celluleVive.textContent = signe(g); celluleVive.className = "resultat " + (g > 0 ? "plus" : "moins"); }
+    celluleGarde.textContent = Math.max(1, minuteEnCours() - pos.m + 1) + " min";
+  }
+  function ordres() {
+    const visee = nuitVisee(), boite = $("n-ordres"); vide(boite);
+    const choix = [["nuit", visee.nom], ["7", "7 nuits"], ["tout", "Depuis le début"]];
+    const segments = $("n-periode"); vide(segments);
+    choix.forEach(c => {
+      const b = el("button", null, c[1]); b.type = "button"; b.setAttribute("aria-pressed", String(periodeNuit === c[0]));
+      b.addEventListener("click", () => { periodeNuit = c[0]; ordres(); }); segments.appendChild(b);
+    });
+    const pos = ETAT && ETAT.position;
+    celluleVive = celluleGarde = null;
+    if (pos) {
+      const m = PAR[pos.piece] || { nom: pos.piece, sigle: pos.piece }, tr = el("tr", "encours");
+      const heure = el("td"); const quand = el("time", null, fHeure.format(pos.m * 60000)); quand.dateTime = new Date(pos.m * 60000).toISOString(); heure.appendChild(quand);
+      const monnaie = el("td", "monnaie"); monnaie.append(jeton(m.sigle), document.createTextNode(m.nom));
+      celluleGarde = el("td", null, Math.max(1, minuteEnCours() - pos.m + 1) + " min"); celluleVive = el("td", "resultat", "en cours");
+      tr.append(heure, monnaie, el("td", null, prix(pos.prix)), el("td", null, "pas encore"), celluleGarde, el("td", null, "Il attend le rebond"), celluleVive);
+      boite.appendChild(tr);
+    }
+    const limite = cleNuit(maintenant() - 7 * 864e5);
+    const liste = VENTES.filter(v => periodeNuit === "nuit" ? v.nuit === visee.cle : periodeNuit === "7" ? v.nuit > limite : true);
+    let nuit = null;
+    liste.forEach(v => {
+      if (periodeNuit !== "nuit" && v.nuit !== nuit) {
+        nuit = v.nuit;
+        const meme = liste.filter(w => w.nuit === nuit), somme = meme.reduce((s, w) => s + w.gain, 0);
+        const tr = el("tr", "nuit"), td = el("td", null, nomNuit(nuit) + " : " + signe(somme) + ", " + pluriel(meme.length, "achat")); td.colSpan = 7; tr.appendChild(td); boite.appendChild(tr);
+      }
+      const tr = el("tr");
+      const heure = el("td"); const quand = el("time", null, fHeure.format(v.msAchat)); quand.dateTime = v.achat_t; heure.appendChild(quand);
+      const monnaie = el("td", "monnaie"); monnaie.append(jeton(v.sigle), document.createTextNode(v.nom));
+      const minutesGardees = Math.max(1, Math.round((v.ms - v.msAchat) / 60000) + 1);
+      const res = el("td", "resultat " + (v.gain > 0 ? "plus" : "moins"), signe(v.gain));
+      tr.append(heure, monnaie, el("td", null, prix(v.achat)), el("td", null, prix(v.vente)), el("td", null, minutesGardees + " min"), el("td", null, RAISONS[v.raison] || v.raison), res);
+      boite.appendChild(tr);
+    });
+    $("n-defile").hidden = !liste.length && !pos;
+    const rien = $("n-rien"); rien.hidden = !!liste.length || !!pos;
+    if (!liste.length && !pos) {
+      const depart = Date.parse(N.depart);
+      rien.textContent = !VENTES.length ? "Rien pour l'instant. Il a démarré le " + fDate.format(depart) + " à " + fHeure.format(depart) + " et n'achète qu'entre 22 h et 6 h."
+        : periodeNuit === "nuit" ? visee.nom + " : aucun achat." + (direct ? " Aucune chute assez brutale." : " Aucune chute assez brutale, ou la page n'a pas encore reçu la suite.") : "Aucun achat sur cette période.";
+    }
+    const total = $("n-total"); vide(total);
+    const somme = liste.reduce((s, v) => s + v.gain, 0), gagnes = liste.filter(v => v.gain > 0).length;
+    const jusque = ETAT ? (ETAT.jusqu_a + 1) * 60000 : Date.parse(N.jusqu_a);
+    total.append(el("span", null, "Total"), el("b", null, signe(somme)),
+      el("span", null, pluriel(liste.length, "achat") + " · " + pluriel(gagnes, "gagné") + " · " + pluriel(liste.length - gagnes, "perdu")),
+      el("span", null, "Prix comptés jusqu'au " + fDate.format(jusque) + " à " + fHeure.format(jusque) + "."));
+    majEnCours();
+  }
+
+  function face() {
+    const J = N.rejeu;
+    if (!J) { $("bloc-face").hidden = true; return; }
+    $("f-video").textContent = "+" + nombre(J.video.gain, 2) + " $";
+    $("f-video-note").textContent = dollars(J.video.depart).replace(",00", "") + " devenus " + nombre(J.video.depart + J.video.gain, 0) + " $, avec " + J.video.gagnes + " achats gagnés sur " + (J.video.gagnes + J.video.coupes)
+      + ". Cet écran est une animation : aucun des " + J.video.ordres_lisibles + " ordres qu'on peut y lire n'existe dans les vrais prix de cette nuit-là.";
+    $("f-vrai-lib").textContent = "La même règle, rejouée sur les " + J.jours + " dernières nuits de vrais prix";
+    $("f-vrai").textContent = nombre(J.video.depart, 0) + " $ → " + nombre(J.compte, 0) + " $";
+    $("f-vrai-note").textContent = nombre(J.achats, 0) + " achats, " + Math.round(J.gagnes / J.achats * 100) + " % de gagnés, " + J.nuits_gagnantes + " nuits gagnantes sur " + J.nuits_avec_achat
+      + ". Meilleure nuit : +" + nombre(J.meilleure_nuit * 100, 1) + " %. Avec la mise de la vidéo, le compte tombe à " + nombre(J.compte_video, 0) + " $. Ce sont les frais de chaque achat qui mangent tout.";
+  }
+
+  function etatDuDirect() {
+    const p = $("direct"), vivant = direct && Date.now() - dernierRecu < 20000;
+    if (!PEUT) { p.textContent = "Prix figés"; p.className = "pastille fige"; }
+    else if (vivant) { p.textContent = "En direct · " + fHeureS.format(maintenant()); p.className = "pastille vif"; }
+    else { p.textContent = direct ? "Prix coupés : je me rebranche" : "Branchement aux prix"; p.className = "pastille attend"; }
+    const fige = $("fige");
+    if (!PEUT && N) {
+      fige.hidden = false;
+      if (!fige.firstChild) {
+        fige.append(el("span", null, ""));
+        if (/^https:/.test(ADRESSE)) { const lien = el("a", null, "ouvrir la page en direct"); lien.href = ADRESSE; lien.target = "_blank"; lien.rel = "noopener"; fige.append(lien, document.createTextNode(".")); }
+      }
+      fige.firstChild.textContent = "Ici, les prix sont figés : ils datent d'il y a " + duree(Date.now() - GENERE) + ". " + (/^https:/.test(ADRESSE) ? "Pour les voir bouger : " : "");
+    } else if (PEUT && !vivant && Date.now() - CHARGE > 12000) { fige.hidden = false; fige.textContent = "Les prix en direct ne répondent pas pour l'instant. La page réessaie toute seule."; }
+    else fige.hidden = true;
+    $("pied").textContent = (PEUT ? "Prix en direct : la page se met à jour toute seule, sans rien recharger." : "Page figée il y a " + duree(Date.now() - GENERE) + ".") + " Faux argent, vrais prix. Heures de Paris.";
+  }
+
+  /* ================= les autres robots ================= */
+  const ACTIONS = D.actions.map(a => Object.assign({}, a, { ms: Date.parse(a.t) })).filter(a => !isNaN(a.ms)).sort((a, b) => b.ms - a.ms);
+  let periode = 24;
+  function prochain(dernier) {
+    const essaiApres = ms => { const d = new Date(ms); d.setUTCSeconds(0, 0); if (d.getUTCMinutes() >= 20) d.setUTCHours(d.getUTCHours() + 1); d.setUTCMinutes(20); return d.getTime(); };
+    const minuit = new Date(dernier); minuit.setUTCHours(24, 0, 0, 0);
+    return Math.min(essaiApres(dernier + 150 * 60000), essaiApres(minuit.getTime()));
+  }
+  function principal() {
+    const t = Date.now(), P = D.principal;
+    const dernier = ACTIONS.find(a => a.genre === "regarde" || a.genre === "souci");
+    const mouvements = ACTIONS.filter(a => a.principal && (a.genre === "achat" || a.genre === "vente") && a.ms > t - 864e5).length;
+    const arrete = D.arret || !D.controle_bon || P.arrete;
+    const muet = dernier && t - dernier.ms > 7 * 3600e3 && t - GENERE < 3600e3;
+    $("phrase").textContent = arrete ? "Le robot principal est arrêté."
+      : mouvements === 0 ? "Le robot principal tourne. Depuis 24 heures, il n'a rien acheté ni vendu."
+      : "Le robot principal tourne. Depuis 24 heures, il a fait " + mouvements + (mouvements > 1 ? " achats ou ventes." : " achat ou vente.");
+    $("valeur").textContent = euros(P.valeur);
+    const ecart = Math.round((P.valeur - P.depart) * 100) / 100;
+    $("resultat").textContent = "Il est parti de " + euros(P.depart) + ". " + (ecart === 0 ? "Pour l'instant : ni gagné, ni perdu." : ecart > 0 ? "Il a gagné " + euros(ecart) + "." : "Il a perdu " + euros(-ecart) + ".");
+    const parts = [["euros", "Gardé en euros", P.euros]].concat(["bitcoin", "ether"].map(n => [n, "Placé en " + n, (P.places.find(p => p.nom === n) || { montant: 0 }).montant]));
+    const barre = $("barre"), legende = $("legende"); vide(barre); vide(legende);
+    barre.setAttribute("aria-label", parts.map(p => p[1] + " : " + euros(p[2])).join(", "));
+    parts.forEach(p => {
+      if (p[2] > 0) { const morceau = el("i", "c-" + p[0]); morceau.style.flex = p[2] + " 1 0"; barre.appendChild(morceau); }
+      const li = el("li"); li.append(el("span", "carre c-" + p[0]), el("span", null, p[1]), el("b", null, euros(p[2]))); legende.appendChild(li);
+    });
+    $("pourquoi").textContent = P.pourquoi;
+    if (dernier) {
+      const suite = prochain(dernier.ms);
+      $("quand").textContent = "Ces robots-là ont regardé les prix il y a " + duree(t - dernier.ms) + ". " + (suite > t ? "Prochaine fois : vers " + fHeure.format(suite) + "." : "La fois suivante est en retard.");
+    } else $("quand").textContent = "";
+    const alerte = $("alerte"); alerte.hidden = true; alerte.className = "bandeau";
+    if (arrete) { alerte.hidden = false; alerte.className = "bandeau grave"; alerte.textContent = "Le robot principal s'est arrêté par sécurité. Demande à Claude de regarder pourquoi."; }
+    else if (N && N.arrete) { alerte.hidden = false; alerte.className = "bandeau grave"; alerte.textContent = "Le robot de nuit s'est arrêté par sécurité. Demande à Claude de regarder pourquoi."; }
+    else if (muet) { alerte.hidden = false; alerte.textContent = "Les autres robots n'ont pas regardé les prix depuis " + duree(t - dernier.ms) + ". Demande à Claude de vérifier."; }
+  }
+  function fil() {
+    const boite = $("fil"); vide(boite);
+    for (const b of $("periode").children) b.setAttribute("aria-pressed", String(Number(b.dataset.valeur) === periode));
+    const liste = ACTIONS.filter(a => a.ms >= Date.now() - periode * 3600e3);
+    if (!liste.length) { boite.appendChild(el("p", "rien", "Rien sur cette période.")); return; }
+    let jour = null;
+    liste.forEach(a => {
+      const cle = fCle.format(a.ms);
+      if (cle !== jour) { jour = cle; const texte = fJour.format(a.ms); boite.appendChild(el("h3", "jour", texte.charAt(0).toUpperCase() + texte.slice(1))); }
+      const ligne = el("div", "ligne-fil");
+      const heure = el("time", null, fHeure.format(a.ms)); heure.dateTime = a.t;
+      const dit2 = el("div", "dit" + (a.genre === "regarde" ? "" : " fort"), a.texte);
+      if (a.detail) { const plus = el("details", "plus"); plus.append(el("summary", null, a.titre_detail || "Voir le détail"), el("p", null, a.detail)); plus.style.fontWeight = "400"; dit2.appendChild(plus); }
+      ligne.append(heure, dit2); boite.appendChild(ligne);
+    });
+  }
+  [[24, "24 heures"], [168, "7 jours"]].forEach(p => {
+    const b = el("button", null, p[1]); b.type = "button"; b.dataset.valeur = String(p[0]);
+    b.addEventListener("click", () => { periode = p[0]; fil(); }); $("periode").appendChild(b);
+  });
+  if (D.autres.length) {
+    D.autres.forEach(r => {
+      const rang = el("div", "robot"), gauche = el("div");
+      gauche.append(el("p", "fort", r.nom), el("p", "note", r.idee + " " + r.tient));
+      rang.append(gauche, el("p", "somme", euros(r.valeur))); $("autres-liste").appendChild(rang);
+    });
+    D.comparer.forEach(r => { const rang = el("div", "robot"); rang.append(el("p", "note", r.nom), el("p", "somme", euros(r.valeur))); $("comparer-liste").appendChild(rang); });
+    if (!D.comparer.length) $("comparer-titre").hidden = true;
+  } else $("autres").hidden = true;
+
+  /* ================= la marche ================= */
+  let minuteVue = -1;
+  function chaqueSeconde() {
+    etatDuDirect();
+    if (!N) return;
+    robotDeNuit();
+    const cur = Math.floor(maintenant() / 60000);
+    if (cur !== minuteVue) { minuteVue = cur; ordres(); courbe(); MONNAIES.forEach(peintTuile); }
+    else if (direct) { MONNAIES.forEach(m => { if (!vif[m.piece] || T[m.piece].jauge.hidden) peintTuile(m); }); if (ETAT && ETAT.position && Math.floor(Date.now() / 1000) % 5 === 0) courbe(); }
+    if (PEUT && !N.arrete) {
+      if (Date.now() - dernierRecu > 20000 && prise && prise.readyState === 1 && dernierRecu) { try { prise.close(); } catch (e) { /* déjà fermée */ } }
+      const retard = ETAT.jusqu_a < cur - 1 && maintenant() - cur * 60000 > 4000;
+      if ((retard || !direct) && !occupe && Date.now() >= prochainEssai) rattrape();
+    }
+  }
+  if (N) {
+    etapes(); tuiles(); face(); peintCompte(true); MONNAIES.forEach(peintTuile);
+    if (window.ResizeObserver) new ResizeObserver(() => { const l = Math.max(280, Math.round($("n-courbe").clientWidth || 320)); if (Math.abs(l - largeurCourbe) > 8) courbe(); }).observe($("n-courbe"));
+  } else { ["bloc-compte", "bloc-nuit", "bloc-ordres", "bloc-face"].forEach(b => { $(b).hidden = true; }); $("reste").open = true; }
+  principal(); fil(); chaqueSeconde();
+  setInterval(chaqueSeconde, 1000);
+  setInterval(principal, 60000);
+  if (N) setInterval(balaie, 450);
+  if (PEUT) {
+    branche(); rattrape();
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) { prochainEssai = 0; chaqueSeconde(); } });
+    if (location.protocol !== "file:") setInterval(() => {                     // une page plus récente est en ligne : on la prend
+      fetch("version.json?" + Date.now(), { cache: "no-store" }).then(r => (r.ok ? r.json() : null)).then(v => {
+        if (v && v.genere && Date.parse(v.genere) > GENERE + 1000 && !(ETAT && ETAT.position)) location.replace(location.pathname + "?v=" + Date.parse(v.genere));
+      }).catch(() => {});
+    }, 300000);
+  }
+})();
+</script>
+</body>
+</html>
