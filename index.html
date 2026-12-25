@@ -174,6 +174,21 @@ details.plus p { margin-top: 6px; padding: 9px 12px; background: var(--panneau-2
 .robot { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-top: 1px solid var(--trait); }
 .robot .somme { font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .pied { color: var(--encre-2); font-size: 13.5px; }
+.classement { list-style: none; padding: 0; display: grid; gap: 6px; }
+.rang { display: grid; grid-template-columns: 26px minmax(0, 1fr) 110px auto; gap: 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--trait); border-radius: 10px; background: var(--panneau-2); }
+.rang .place { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font: 600 12.5px/1 var(--texte); background: var(--panneau); border: 1px solid var(--trait); color: var(--encre-2); }
+.rang:first-child .place { background: var(--bleu); border-color: var(--bleu); color: #fff; }
+.rang .qui { min-width: 0; display: grid; gap: 2px; }
+.rang .ou { color: var(--encre-2); font-size: 13.5px; }
+.rang.tient { border-color: var(--bleu); }
+.rang.tient .ou { color: var(--encre); }
+.rang.vide { opacity: .55; }
+.rang svg { display: block; width: 110px; height: 30px; }
+.rang .trace { fill: none; stroke: var(--encre-2); stroke-width: 1.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.rang .argent { text-align: right; display: grid; gap: 1px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rang .argent b { font: 800 19px/1.1 var(--titre); }
+.rang .argent span { font-size: 13px; }
+@media (max-width: 560px) { .rang { grid-template-columns: 26px minmax(0, 1fr) auto; } .rang svg { display: none; } }
 @media (max-width: 860px) { .terminal, .heros { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 420px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tuiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tuile .prix { font-size: 21px; } .tuile .haut { flex-wrap: wrap; row-gap: 4px; } .tuile .bouge { margin-left: 0; flex-basis: 100%; } }
 @media (prefers-reduced-motion: no-preference) {
@@ -181,7 +196,8 @@ details.plus p { margin-top: 6px; padding: 9px 12px; background: var(--panneau-2
   .jauge i { transition: width .7s ease; }
   .pastille.vif::before, .etat.actif::before { animation: bat 1.4s ease-in-out infinite; }
   .courbe .pouls.vivant { animation: pouls 1.8s ease-out infinite; }
-  .flux li.neuf { animation: arrive .4s ease-out; }
+  .flux li.neuf, tr.neuf { animation: arrive .4s ease-out; }
+  .rang { transition: border-color .25s, opacity .25s; }
   @keyframes bat { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
   @keyframes pouls { from { transform: scale(1); opacity: .55; } to { transform: scale(4.5); opacity: 0; } }
   @keyframes arrive { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
@@ -192,8 +208,8 @@ details.plus p { margin-top: 6px; padding: 9px 12px; background: var(--panneau-2
 <div class="page">
   <header class="tete">
     <div>
-      <h1>Mon robot de trading</h1>
-      <p class="chapo">Le robot de la vidéo, refait pour de bon : la nuit, il achète quand un prix chute d'un coup et revend dès que ça remonte. Il joue aux vrais prix, avec du faux argent.</p>
+      <h1>Mes robots de trading</h1>
+      <p class="chapo" id="chapo">Le robot de la vidéo, refait pour de bon : la nuit, il achète quand un prix chute d'un coup et revend dès que ça remonte. Il joue aux vrais prix, avec du faux argent.</p>
     </div>
     <div class="pastilles">
       <span class="pastille" id="direct"></span>
@@ -203,6 +219,24 @@ details.plus p { margin-top: 6px; padding: 9px 12px; background: var(--panneau-2
 
   <p class="bandeau" id="alerte" hidden></p>
   <p class="bandeau" id="fige" hidden></p>
+
+  <section class="panneau" aria-labelledby="t-masse" id="bloc-masse" hidden>
+    <div class="titre-fil">
+      <h2 id="t-masse"></h2>
+      <span class="etat" id="m-etat"></span>
+    </div>
+    <p class="note" id="m-chapo"></p>
+    <dl class="stats" id="m-stats"></dl>
+    <ol class="classement" id="m-classement"></ol>
+    <h2 id="t-coups">Leurs derniers coups</h2>
+    <div class="defile" id="m-defile">
+      <table aria-labelledby="t-coups">
+        <thead><tr><th scope="col">Heure</th><th scope="col">Robot</th><th scope="col">Monnaie</th><th scope="col">Son pari</th><th scope="col">Gardé</th><th scope="col">Comment ça a fini</th><th scope="col">Résultat</th></tr></thead>
+        <tbody id="m-coups"></tbody>
+      </table>
+    </div>
+    <p class="rien" id="m-rien" hidden></p>
+  </section>
 
   <section class="panneau heros" aria-labelledby="t-compte" id="bloc-compte">
     <div class="h-gauche">
@@ -292,7 +326,7 @@ details.plus p { margin-top: 6px; padding: 9px 12px; background: var(--panneau-2
   <p class="pied" id="pied"></p>
 </div>
 
-<script type="application/json" id="donnees">{"genere": "2026-12-25T15:50:04Z", "arret": false, "controle_bon": true, "principal": {"valeur": 200.0, "depart": 200.0, "euros": 200.0, "places": [], "pourquoi": "Le bitcoin et l'ether baissent depuis des semaines. Le robot n'achète que quand les prix remontent : pour l'instant, il attend.", "arrete": false}, "autres": [{"nom": "Le robot n° 2", "idee": "La même idée que le principal, avec une autre façon de calculer.", "valeur": 200.0, "tient": "Tout son argent est gardé en euros."}, {"nom": "Le robot n° 3", "idee": "Il achète dès qu'un prix dépasse ses derniers sommets.", "valeur": 200.22, "tient": "Il a 9,65 € de bitcoin et 9,17 € d'ether, le reste en euros."}, {"nom": "Le robot conseillé par Claude", "idee": "Claude lit les actus chaque jour et dit combien placer.", "valeur": 200.0, "tient": "Tout son argent est gardé en euros."}, {"nom": "Le robot qui mise double", "idee": "Comme le principal, mais il mise deux fois plus.", "valeur": 200.0, "tient": "Tout son argent est gardé en euros."}], "comparer": [{"nom": "Moitié bitcoin, moitié ether", "valeur": 204.23}, {"nom": "23 % placés, le reste en euros", "valeur": 200.97}], "actions": [{"t": "2026-12-25T13:52:19Z", "genre": "regarde", "texte": "Les robots ont regardé les prix. Rien acheté, rien vendu."}, {"t": "2026-12-25T10:52:27Z", "genre": "regarde", "texte": "Les robots ont regardé les prix. Rien acheté, rien vendu."}, {"t": "2026-12-25T06:11:32Z", "genre": "regarde", "texte": "Les robots ont regardé les prix. Rien acheté, rien vendu."}, {"t": "2026-12-25T00:50:16Z", "genre": "claude", "texte": "Claude a lu les actus du jour. Son conseil : ne rien acheter pour l'instant.", "detail": "Le bitcoin rebondit de 10 % en une semaine grâce à la trêve commerciale entre les États-Unis et la Chine et à la détente des marchés, mais les deux cours restent sous leurs quatre moyennes et la règle de tendance est à zéro. Cette bonne nouvelle semble déjà en partie dans les prix, et avec une inflation sous-jacente au plus haut depuis trois ans et un taux à 10 ans de 5,02 %, je ne vois pas de raison assez solide pour payer des frais d'entrée.", "titre_detail": "Lire son explication"}, {"t": "2026-12-25T00:18:48Z", "genre": "regarde", "texte": "Les robots ont regardé les prix."}, {"t": "2026-12-25T00:17:10Z", "genre": "achat", "texte": "Le robot n° 3 a acheté pour 9,18 € d'ether.", "detail": "Prix du ether à ce moment-là : 1 456,74 €. Frais comptés : 0,07 €. C'est du faux argent, mais le prix est le vrai.", "titre_detail": "Voir le détail", "principal": false}, {"t": "2026-12-24T22:52:34Z", "genre": "regarde", "texte": "Les robots ont regardé les prix. Rien acheté, rien vendu."}, {"t": "2026-12-24T19:34:20Z", "genre": "regarde", "texte": "Les robots ont regardé les prix. Rien acheté, rien vendu."}, {"t": "2026-12-24T17:01:40Z", "genre": "regarde", "texte": "Les robots ont regardé les prix. Rien acheté, rien vendu."}, {"t": "2026-12-24T16:57:41Z", "genre": "regarde", "texte": "Les robots ont regardé les prix. Rien acheté, rien vendu."}, {"t": "2026-12-24T15:50:55Z", "genre": "regarde", "texte": "Les robots ont regardé les prix. Rien acheté, rien vendu."}, {"t": "2026-12-24T12:20:03Z", "genre": "regarde", "texte": "Les robots ont regardé les prix. Rien acheté, rien vendu."}, {"t": "2026-12-24T06:25:41Z", "genre": "regarde", "texte": "Les robots ont regardé les prix. Rien acheté, rien vendu."}, {"t": "2026-12-24T01:33:01Z", "genre": "claude", "texte": "Claude a lu les actus du jour. Son conseil : ne rien acheter pour l'instant.", "detail": "Les deux cours restent sous leurs quatre moyennes et la règle de tendance est à zéro, tandis que l'inflation sous-jacente américaine au plus haut depuis trois ans et un taux à 10 ans de 5,02 % font craindre des hausses de taux. La trêve commerciale prolongée entre les États-Unis et la Chine est un point positif, mais trop indirect pour payer des frais d'entrée alors que le rebond du bitcoin s'essouffle déjà.", "titre_detail": "Lire son explication"}, {"t": "2026-12-24T01:32:40Z", "genre": "regarde", "texte": "Les robots ont regardé les prix. Rien acheté, rien vendu."}, {"t": "2026-12-23T23:50:03Z", "genre": "regarde", "texte": "Les robots ont regardé les prix. Rien acheté, rien vendu."}, {"t": "2026-12-23T23:26:57Z", "genre": "regarde", "texte": "Les robots ont regardé les prix. Rien acheté, rien vendu."}, {"t": "2026-12-23T23:22:29Z", "genre": "regarde", "texte": "Les robots ont regardé les prix. Rien acheté, rien vendu."}, {"t": "2026-12-23T22:57:34Z", "genre": "regarde", "texte": "Les robots ont regardé les prix. Rien acheté, rien vendu."}, {"t": "2026-12-23T22:55:30Z", "genre": "claude", "texte": "Claude a lu les actus du jour. Son conseil : ne rien acheter pour l'instant.", "detail": "Les deux cours restent sous leurs quatre moyennes et la règle de tendance reste à zéro, tandis que l'inflation américaine en hausse et un taux à 10 ans de 5,02 % pèsent sur les actifs risqués. Le rebond lié à la publication sur la cryptographie post-quantique s'est déjà en partie effacé et ne justifie pas de payer des frais pour entrer.", "titre_detail": "Lire son explication"}, {"t": "2026-12-23T22:27:44Z", "genre": "achat", "texte": "Le robot n° 3 a acheté pour 9,28 € de bitcoin.", "detail": "Prix du bitcoin à ce moment-là : 44 169,77 €. Frais comptés : 0,07 €. C'est du faux argent, mais le prix est le vrai.", "titre_detail": "Voir le détail", "principal": false}], "nuit": {"capital": 298.0, "compte": 296.98, "compte_video": 290.56, "depart": "2026-12-24T17:00:48Z", "jusqu_a": "2026-12-25T13:49:00Z", "achats": 3, "gagnes": 1, "perdus": 2, "arrete": false, "position": null, "regle": {"pieces": ["ETHUSDT", "SOLUSDT", "XRPUSDT", "BNBUSDT", "DOGEUSDT", "HYPEUSDT", "BTCUSDT"], "capital": 298.0, "chute": 0.005, "fenetre": 5, "vert": true, "genre": "fixe", "objectif": 0.006, "coupe": 0.003, "duree": 10, "nuit_seule": true, "frais": 0.0005, "ecart": 0.0002, "mise": 1.0, "mise_video": 7.0}, "reprise": {"a_acheter": null, "compte": 296.9799248822783, "compte_video": 290.5634252023681, "jusqu_a": 29970108, "position": null}, "ventes": [{"t": "2026-12-24T22:24:00Z", "achat_t": "2026-12-24T22:22:00Z", "nom": "Hyperliquid", "sigle": "HYPE", "achat": 69.88397400000001, "vente": 70.30327784400001, "raison": "objectif", "gain": 1.49, "compte": 299.49, "nuit": "2026-12-24"}, {"t": "2026-12-24T22:42:00Z", "achat_t": "2026-12-24T22:41:00Z", "nom": "Dogecoin", "sigle": "DOGE", "achat": 0.050030004, "vente": 0.04986993800520241, "raison": "coupe", "gain": -1.2577, "compte": 298.2323, "nuit": "2026-12-24"}, {"t": "2026-12-24T23:05:00Z", "achat_t": "2026-12-24T23:00:00Z", "nom": "Hyperliquid", "sigle": "HYPE", "achat": 70.074012, "vente": 69.84981720600719, "raison": "coupe", "gain": -1.2524, "compte": 296.9799, "nuit": "2026-12-24"}], "monnaies": [{"nom": "Ether", "sigle": "ETH", "piece": "ETHUSDT", "du": "de l'ether", "prix": 1588.47, "variation": 0.013959999999999998, "courbe": [1575.14, 1578.29, 1582.32, 1572.97, 1546.26, 1534.0, 1545.81, 1548.93, 1557.29, 1560.9, 1560.64, 1569.6, 1563.58, 1565.0, 1564.07, 1574.13, 1573.58, 1577.61, 1593.37, 1596.85, 1611.66, 1610.17, 1608.54, 1588.18]}, {"nom": "Solana", "sigle": "SOL", "piece": "SOLUSDT", "du": "du solana", "prix": 61.66, "variation": 0.02035, "courbe": [61.05, 61.38, 61.51, 61.16, 60.19, 59.8, 60.31, 60.38, 60.92, 61.22, 61.27, 61.48, 61.35, 61.49, 61.35, 61.73, 61.7, 61.88, 62.05, 62.07, 62.37, 62.39, 62.26, 61.65]}, {"nom": "XRP", "sigle": "XRP", "piece": "XRPUSDT", "du": "du XRP", "prix": 0.817, "variation": 0.03339, "courbe": [0.8115, 0.82, 0.8186, 0.8168, 0.8037, 0.7976, 0.8, 0.7982, 0.8085, 0.811, 0.811, 0.8165, 0.8116, 0.8107, 0.8104, 0.8174, 0.8178, 0.8189, 0.8206, 0.822, 0.8252, 0.8302, 0.8283, 0.8171]}, {"nom": "BNB", "sigle": "BNB", "piece": "BNBUSDT", "du": "du BNB", "prix": 468.5, "variation": 0.00992, "courbe": [465.8, 466.5, 468.8, 466.4, 461.2, 457.6, 459.4, 459.7, 462.1, 464.0, 463.6, 464.8, 464.0, 465.7, 464.7, 467.4, 468.1, 468.0, 470.5, 471.3, 473.1, 471.3, 472.0, 468.4]}, {"nom": "Dogecoin", "sigle": "DOGE", "piece": "DOGEUSDT", "du": "du dogecoin", "prix": 0.05047, "variation": 0.00438, "courbe": [0.05064, 0.0509, 0.05079, 0.0505, 0.04973, 0.04931, 0.04952, 0.04973, 0.04988, 0.0502, 0.05001, 0.05027, 0.05008, 0.05012, 0.05003, 0.0505, 0.05042, 0.05062, 0.05073, 0.05081, 0.051, 0.05099, 0.05097, 0.05047]}, {"nom": "Hyperliquid", "sigle": "HYPE", "piece": "HYPEUSDT", "du": "du hyperliquid", "prix": 69.44, "variation": 0.004050000000000001, "courbe": [69.23, 69.06, 69.61, 69.19, 68.51, 68.41, 69.14, 69.57, 70.07, 70.36, 70.1, 70.23, 70.47, 70.38, 70.4, 70.78, 70.59, 70.28, 70.4, 70.15, 69.8, 69.96, 69.85, 69.46]}, {"nom": "Bitcoin", "sigle": "BTC", "piece": "BTCUSDT", "du": "du bitcoin", "prix": 49724.07, "variation": 0.022709999999999998, "courbe": [49049.29, 49370.35, 49793.51, 49602.81, 48693.46, 48363.15, 48593.35, 48598.96, 49055.1, 49212.94, 49341.94, 49554.56, 49372.12, 49372.75, 49351.37, 49697.45, 49741.92, 49836.98, 50065.81, 50374.99, 50419.23, 50343.18, 50273.54, 49771.92]}], "rejeu": {"du": "2026-06-27", "au": "2026-12-24", "jours": 180, "achats": 865, "gagnes": 262, "nuits_avec_achat": 122, "nuits_gagnantes": 23, "compte": 82.14, "compte_video": 0.03, "meilleure_nuit": 0.01, "pire_nuit": -0.1804, "meilleure_nuit_video": 0.0712, "pire_nuit_video": -0.7614, "variantes": 364, "variantes_gagnantes_120": 2, "variantes_gagnantes_60": 0, "video": {"depart": 298, "gain": 2101.5, "ordres": 166, "gagnes": 58, "coupes": 25, "ordres_lisibles": 14, "ordres_vrais": 0}}}}</script>
+<script type="application/json" id="donnees">{"genere": "2026-12-25T16:19:30Z", "arret": false, "controle_bon": true, "principal": {"valeur": 200.0, "depart": 200.0, "euros": 200.0, "places": [], "pourquoi": "Le bitcoin et l'ether baissent depuis des semaines. Le robot n'achète que quand les prix remontent : pour l'instant, il attend.", "arrete": false}, "autres": [{"nom": "Le robot n° 2", "idee": "La même idée que le principal, avec une autre façon de calculer.", "valeur": 200.0, "tient": "Tout son argent est gardé en euros."}, {"nom": "Le robot n° 3", "idee": "Il achète dès qu'un prix dépasse ses derniers sommets.", "valeur": 200.22, "tient": "Il a 9,65 € de bitcoin et 9,17 € d'ether, le reste en euros."}, {"nom": "Le robot conseillé par Claude", "idee": "Claude lit les actus chaque jour et dit combien placer.", "valeur": 200.0, "tient": "Tout son argent est gardé en euros."}, {"nom": "Le robot qui mise double", "idee": "Comme le principal, mais il mise deux fois plus.", "valeur": 200.0, "tient": "Tout son argent est gardé en euros."}], "comparer": [{"nom": "Moitié bitcoin, moitié ether", "valeur": 204.23}, {"nom": "23 % placés, le reste en euros", "valeur": 200.97}], "actions": [{"t": "2026-12-25T16:01:28Z", "genre": "regarde", "texte": "Les robots ont regardé les prix. Rien acheté, rien vendu."}, {"t": "2026-12-25T13:52:19Z", "genre": "regarde", "texte": "Les robots ont regardé les prix. Rien acheté, rien vendu."}, {"t": "2026-12-25T10:52:27Z", "genre": "regarde", "texte": "Les robots ont regardé les prix. Rien acheté, rien vendu."}, {"t": "2026-12-25T06:11:32Z", "genre": "regarde", "texte": "Les robots ont regardé les prix. Rien acheté, rien vendu."}, {"t": "2026-12-25T00:50:16Z", "genre": "claude", "texte": "Claude a lu les actus du jour. Son conseil : ne rien acheter pour l'instant.", "detail": "Le bitcoin rebondit de 10 % en une semaine grâce à la trêve commerciale entre les États-Unis et la Chine et à la détente des marchés, mais les deux cours restent sous leurs quatre moyennes et la règle de tendance est à zéro. Cette bonne nouvelle semble déjà en partie dans les prix, et avec une inflation sous-jacente au plus haut depuis trois ans et un taux à 10 ans de 5,02 %, je ne vois pas de raison assez solide pour payer des frais d'entrée.", "titre_detail": "Lire son explication"}, {"t": "2026-12-25T00:18:48Z", "genre": "regarde", "texte": "Les robots ont regardé les prix."}, {"t": "2026-12-25T00:17:10Z", "genre": "achat", "texte": "Le robot n° 3 a acheté pour 9,18 € d'ether.", "detail": "Prix du ether à ce moment-là : 1 456,74 €. Frais comptés : 0,07 €. C'est du faux argent, mais le prix est le vrai.", "titre_detail": "Voir le détail", "principal": false}, {"t": "2026-12-24T22:52:34Z", "genre": "regarde", "texte": "Les robots ont regardé les prix. Rien acheté, rien vendu."}, {"t": "2026-12-24T19:34:20Z", "genre": "regarde", "texte": "Les robots ont regardé les prix. Rien acheté, rien vendu."}, {"t": "2026-12-24T17:01:40Z", "genre": "regarde", "texte": "Les robots ont regardé les prix. Rien acheté, rien vendu."}, {"t": "2026-12-24T16:57:41Z", "genre": "regarde", "texte": "Les robots ont regardé les prix. Rien acheté, rien vendu."}, {"t": "2026-12-24T15:50:55Z", "genre": "regarde", "texte": "Les robots ont regardé les prix. Rien acheté, rien vendu."}, {"t": "2026-12-24T12:20:03Z", "genre": "regarde", "texte": "Les robots ont regardé les prix. Rien acheté, rien vendu."}, {"t": "2026-12-24T06:25:41Z", "genre": "regarde", "texte": "Les robots ont regardé les prix. Rien acheté, rien vendu."}, {"t": "2026-12-24T01:33:01Z", "genre": "claude", "texte": "Claude a lu les actus du jour. Son conseil : ne rien acheter pour l'instant.", "detail": "Les deux cours restent sous leurs quatre moyennes et la règle de tendance est à zéro, tandis que l'inflation sous-jacente américaine au plus haut depuis trois ans et un taux à 10 ans de 5,02 % font craindre des hausses de taux. La trêve commerciale prolongée entre les États-Unis et la Chine est un point positif, mais trop indirect pour payer des frais d'entrée alors que le rebond du bitcoin s'essouffle déjà.", "titre_detail": "Lire son explication"}, {"t": "2026-12-24T01:32:40Z", "genre": "regarde", "texte": "Les robots ont regardé les prix. Rien acheté, rien vendu."}, {"t": "2026-12-23T23:50:03Z", "genre": "regarde", "texte": "Les robots ont regardé les prix. Rien acheté, rien vendu."}, {"t": "2026-12-23T23:26:57Z", "genre": "regarde", "texte": "Les robots ont regardé les prix. Rien acheté, rien vendu."}, {"t": "2026-12-23T23:22:29Z", "genre": "regarde", "texte": "Les robots ont regardé les prix. Rien acheté, rien vendu."}, {"t": "2026-12-23T22:57:34Z", "genre": "regarde", "texte": "Les robots ont regardé les prix. Rien acheté, rien vendu."}, {"t": "2026-12-23T22:55:30Z", "genre": "claude", "texte": "Claude a lu les actus du jour. Son conseil : ne rien acheter pour l'instant.", "detail": "Les deux cours restent sous leurs quatre moyennes et la règle de tendance reste à zéro, tandis que l'inflation américaine en hausse et un taux à 10 ans de 5,02 % pèsent sur les actifs risqués. Le rebond lié à la publication sur la cryptographie post-quantique s'est déjà en partie effacé et ne justifie pas de payer des frais pour entrer.", "titre_detail": "Lire son explication"}, {"t": "2026-12-23T22:27:44Z", "genre": "achat", "texte": "Le robot n° 3 a acheté pour 9,28 € de bitcoin.", "detail": "Prix du bitcoin à ce moment-là : 44 169,77 €. Frais comptés : 0,07 €. C'est du faux argent, mais le prix est le vrai.", "titre_detail": "Voir le détail", "principal": false}], "nuit": {"capital": 298.0, "compte": 296.98, "compte_video": 290.56, "depart": "2026-12-24T17:00:48Z", "jusqu_a": "2026-12-25T15:58:00Z", "achats": 3, "gagnes": 1, "perdus": 2, "arrete": false, "position": null, "regle": {"pieces": ["ETHUSDT", "SOLUSDT", "XRPUSDT", "BNBUSDT", "DOGEUSDT", "HYPEUSDT", "BTCUSDT"], "capital": 298.0, "chute": 0.005, "fenetre": 5, "vert": true, "genre": "fixe", "objectif": 0.006, "coupe": 0.003, "duree": 10, "nuit_seule": true, "frais": 0.0005, "ecart": 0.0002, "mise": 1.0, "mise_video": 7.0}, "reprise": {"a_acheter": null, "compte": 296.9799248822783, "compte_video": 290.5634252023681, "jusqu_a": 29970237, "position": null}, "ventes": [{"t": "2026-12-24T22:24:00Z", "achat_t": "2026-12-24T22:22:00Z", "nom": "Hyperliquid", "sigle": "HYPE", "achat": 69.88397400000001, "vente": 70.30327784400001, "raison": "objectif", "gain": 1.49, "compte": 299.49, "nuit": "2026-12-24"}, {"t": "2026-12-24T22:42:00Z", "achat_t": "2026-12-24T22:41:00Z", "nom": "Dogecoin", "sigle": "DOGE", "achat": 0.050030004, "vente": 0.04986993800520241, "raison": "coupe", "gain": -1.2577, "compte": 298.2323, "nuit": "2026-12-24"}, {"t": "2026-12-24T23:05:00Z", "achat_t": "2026-12-24T23:00:00Z", "nom": "Hyperliquid", "sigle": "HYPE", "achat": 70.074012, "vente": 69.84981720600719, "raison": "coupe", "gain": -1.2524, "compte": 296.9799, "nuit": "2026-12-24"}], "monnaies": [{"nom": "Ether", "sigle": "ETH", "piece": "ETHUSDT", "du": "de l'ether", "prix": 1572.74, "variation": -0.0032300000000000002, "courbe": [1572.97, 1546.26, 1534.0, 1545.81, 1548.93, 1557.29, 1560.9, 1560.64, 1569.6, 1563.58, 1565.0, 1564.07, 1574.13, 1573.58, 1577.61, 1593.37, 1596.85, 1611.66, 1610.17, 1608.54, 1589.4, 1576.03, 1574.38, 1572.76]}, {"nom": "Solana", "sigle": "SOL", "piece": "SOLUSDT", "du": "du solana", "prix": 60.96, "variation": -0.006840000000000001, "courbe": [61.16, 60.19, 59.8, 60.31, 60.38, 60.92, 61.22, 61.27, 61.48, 61.35, 61.49, 61.35, 61.73, 61.7, 61.88, 62.05, 62.07, 62.37, 62.39, 62.26, 61.65, 61.1, 60.99, 60.95]}, {"nom": "XRP", "sigle": "XRP", "piece": "XRPUSDT", "du": "du XRP", "prix": 0.81, "variation": -0.01159, "courbe": [0.8168, 0.8037, 0.7976, 0.8, 0.7982, 0.8085, 0.811, 0.811, 0.8165, 0.8116, 0.8107, 0.8104, 0.8174, 0.8178, 0.8189, 0.8206, 0.822, 0.8252, 0.8302, 0.8283, 0.8195, 0.8149, 0.8106, 0.8098]}, {"nom": "BNB", "sigle": "BNB", "piece": "BNBUSDT", "du": "du BNB", "prix": 465.2, "variation": -0.00364, "courbe": [466.4, 461.2, 457.6, 459.4, 459.7, 462.1, 464.0, 463.6, 464.8, 464.0, 465.7, 464.7, 467.4, 468.1, 468.0, 470.5, 471.3, 473.1, 471.3, 472.0, 468.8, 465.7, 465.5, 465.2]}, {"nom": "Dogecoin", "sigle": "DOGE", "piece": "DOGEUSDT", "du": "du dogecoin", "prix": 0.05, "variation": -0.0173, "courbe": [0.0505, 0.04973, 0.04931, 0.04952, 0.04973, 0.04988, 0.0502, 0.05001, 0.05027, 0.05008, 0.05012, 0.05003, 0.0505, 0.05042, 0.05062, 0.05073, 0.05081, 0.051, 0.05099, 0.05097, 0.05048, 0.05017, 0.05005, 0.04999]}, {"nom": "Hyperliquid", "sigle": "HYPE", "piece": "HYPEUSDT", "du": "du hyperliquid", "prix": 68.81, "variation": -0.004050000000000001, "courbe": [69.19, 68.51, 68.41, 69.14, 69.57, 70.07, 70.36, 70.1, 70.23, 70.47, 70.38, 70.4, 70.78, 70.59, 70.28, 70.4, 70.15, 69.8, 69.96, 69.85, 69.43, 68.94, 68.86, 68.83]}, {"nom": "Bitcoin", "sigle": "BTC", "piece": "BTCUSDT", "du": "du bitcoin", "prix": 49414.63, "variation": 0.00035000000000000005, "courbe": [49602.81, 48693.46, 48363.15, 48593.35, 48598.96, 49055.1, 49212.94, 49341.94, 49554.56, 49372.12, 49372.75, 49351.37, 49697.45, 49741.92, 49836.98, 50065.81, 50374.99, 50419.23, 50343.18, 50273.54, 49769.33, 49479.99, 49463.01, 49364.39]}], "rejeu": {"du": "2026-06-27", "au": "2026-12-24", "jours": 180, "achats": 865, "gagnes": 262, "nuits_avec_achat": 122, "nuits_gagnantes": 23, "compte": 82.14, "compte_video": 0.03, "meilleure_nuit": 0.01, "pire_nuit": -0.1804, "meilleure_nuit_video": 0.0712, "pire_nuit_video": -0.7614, "variantes": 364, "variantes_gagnantes_120": 2, "variantes_gagnantes_60": 0, "video": {"depart": 298, "gain": 2101.5, "ordres": 166, "gagnes": 58, "coupes": 25, "ordres_lisibles": 14, "ordres_vrais": 0}}}, "masse": {"constantes": {"pieces": ["ETHUSDT", "SOLUSDT", "XRPUSDT", "BNBUSDT", "DOGEUSDT", "HYPEUSDT", "BTCUSDT"], "btc": "BTCUSDT", "capital": 298.0, "frais": 0.0005, "ecart": 0.0002, "historique": 1501, "btc_calme": -0.003, "piege_recul": 48, "piege_marge": 0.0002, "piege_abandon_min": 0.0015, "garde": 3400}, "robots": [{"nom": "rebond", "titre": "Le rebond", "phrase": "Il achète quand une monnaie perd 0,3 % en 5 minutes puis remonte, seulement si les échanges sont 2 fois plus nombreux que d'habitude et le bitcoin ne chute pas. Il laisse monter et revend dès que le prix recule de 1 %, 180 minutes au plus. Il mise tout son compte à chaque fois.", "regle": {"famille": "chute", "chute": 0.003, "fenetre": 5, "verte": 1, "volume": 2, "acheteurs": 0, "tendance": "non", "btc": 1, "quand": "toujours", "sortie": ["suit", 0.01, 0.01, 180], "nom": "rebond", "titre": "Le rebond", "mise": 1}, "achats": 0, "courbe": [[29970239, 298.0]], "depart": "2026-12-25T15:59:00Z", "passe": {"jours": 300, "compte": 49.04}}, {"nom": "rebond_x3", "titre": "Le rebond, mise triple", "phrase": "Il achète quand une monnaie perd 0,3 % en 5 minutes puis remonte, seulement si les échanges sont 2 fois plus nombreux que d'habitude et le bitcoin ne chute pas. Il laisse monter et revend dès que le prix recule de 1 %, 180 minutes au plus. Il mise 3 fois son compte (argent emprunté).", "regle": {"famille": "chute", "chute": 0.003, "fenetre": 5, "verte": 1, "volume": 2, "acheteurs": 0, "tendance": "non", "btc": 1, "quand": "toujours", "sortie": ["suit", 0.01, 0.01, 180], "nom": "rebond_x3", "titre": "Le rebond, mise triple", "mise": 3}, "achats": 0, "courbe": [[29970239, 298.0]], "depart": "2026-12-25T15:59:00Z", "passe": {"jours": 300, "compte": 0.81}}, {"nom": "mitraillette", "titre": "La mitraillette", "phrase": "Il achète quand une monnaie perd 0,3 % en 5 minutes. Il revend à +0,3 %, abandonne à −0,3 %, 5 minutes au plus. Il mise tout son compte à chaque fois.", "regle": {"nom": "mitraillette", "titre": "La mitraillette", "famille": "chute", "chute": 0.003, "fenetre": 5, "verte": 0, "volume": 0, "acheteurs": 0, "tendance": "non", "btc": 0, "quand": "toujours", "sortie": ["fixe", 0.003, 0.003, 5], "mise": 1}, "achats": 0, "courbe": [[29970239, 298.0]], "depart": "2026-12-25T15:59:00Z", "passe": {"jours": 300, "compte": 0.0}}, {"nom": "grimpeur", "titre": "Le grimpeur", "phrase": "Il achète une monnaie qui dépasse son plus haut des 15 dernières minutes, seulement si les échanges sont 2 fois plus nombreux que d'habitude. Il revend à +3 %, abandonne à −1,5 %, 240 minutes au plus. Il mise tout son compte à chaque fois.", "regle": {"famille": "grimpe", "fenetre": 15, "montee": 0.004, "volume": 2, "acheteurs": 0, "tendance": "non", "btc": 0, "quand": "toujours", "sortie": ["fixe", 0.03, 0.015, 240], "nom": "grimpeur", "titre": "Le grimpeur", "mise": 1}, "achats": 0, "courbe": [[29970239, 298.0]], "depart": "2026-12-25T15:59:00Z", "passe": {"jours": 300, "compte": 92.38}}, {"nom": "grimpeur_x3", "titre": "Le grimpeur, mise triple", "phrase": "Il achète une monnaie qui dépasse son plus haut des 15 dernières minutes, seulement si les échanges sont 2 fois plus nombreux que d'habitude. Il revend à +3 %, abandonne à −1,5 %, 240 minutes au plus. Il mise 3 fois son compte (argent emprunté).", "regle": {"famille": "grimpe", "fenetre": 15, "montee": 0.004, "volume": 2, "acheteurs": 0, "tendance": "non", "btc": 0, "quand": "toujours", "sortie": ["fixe", 0.03, 0.015, 240], "nom": "grimpeur_x3", "titre": "Le grimpeur, mise triple", "mise": 3}, "achats": 0, "courbe": [[29970239, 298.0]], "depart": "2026-12-25T15:59:00Z", "passe": {"jours": 300, "compte": 4.67}}, {"nom": "faux_depart", "titre": "Le chasseur de faux départs", "phrase": "Il guette les faux départs : le prix casse un creux ou un sommet des 12 dernières heures puis revient aussitôt. Il joue alors le retour, à la hausse comme à la baisse. Il vise 2 fois ce qu'il risque, 12 heures au plus. Il mise tout son compte à chaque fois.", "regle": {"nom": "faux_depart", "titre": "Le chasseur de faux départs", "famille": "piege", "barre": 15, "retour": false, "force": 0, "attente": 0, "rr": 2, "duree": 720, "sens": "deux", "mise": 1, "quand": "toujours"}, "achats": 0, "courbe": [[29970239, 298.0]], "depart": "2026-12-25T15:59:00Z", "passe": {"jours": 300, "compte": 1.1}}, {"nom": "faux_depart_patient", "titre": "Le chasseur patient", "phrase": "Il guette les faux départs : le prix casse un creux ou un sommet des 12 dernières heures puis revient aussitôt, et il attend un retournement franc. Il joue alors le retour, à la hausse comme à la baisse. Il vise un gain égal à ce qu'il risque, 12 heures au plus. Une erreur lui coûte 2 % du compte ; pour ça il mise jusqu'à 10 fois son compte (argent emprunté).", "regle": {"nom": "faux_depart_patient", "titre": "Le chasseur patient", "famille": "piege", "barre": 15, "retour": true, "force": 2.0, "attente": 3, "rr": 1, "duree": 720, "sens": "deux", "risque": 0.02, "mise_max": 10, "quand": "toujours"}, "achats": 0, "courbe": [[29970239, 298.0]], "depart": "2026-12-25T15:59:00Z", "passe": {"jours": 300, "compte": 157.27}}, {"nom": "faux_depart_rapide", "titre": "Le chasseur rapide", "phrase": "Il guette les faux départs : le prix casse un creux ou un sommet des 4 dernières heures puis revient aussitôt, et il attend un retournement franc. Il joue alors le retour, à la hausse comme à la baisse. Il vise un gain égal à ce qu'il risque, 4 heures au plus. Une erreur lui coûte 2 % du compte ; pour ça il mise jusqu'à 10 fois son compte (argent emprunté).", "regle": {"nom": "faux_depart_rapide", "titre": "Le chasseur rapide", "famille": "piege", "barre": 5, "retour": true, "force": 1.5, "attente": 3, "rr": 1, "duree": 240, "sens": "deux", "risque": 0.02, "mise_max": 10, "quand": "toujours"}, "achats": 0, "courbe": [[29970239, 298.0]], "depart": "2026-12-25T15:59:00Z", "passe": {"jours": 300, "compte": 0.03}}], "reprise": {"rebond": {"a_faire": null, "compte": 298.0, "gagnes": 0, "jusqu_a": 29970239, "perdus": 0, "position": null, "pris": 0, "refus": {}, "vus": 0}, "rebond_x3": {"a_faire": null, "compte": 298.0, "gagnes": 0, "jusqu_a": 29970239, "perdus": 0, "position": null, "pris": 0, "refus": {}, "vus": 0}, "mitraillette": {"a_faire": null, "compte": 298.0, "gagnes": 0, "jusqu_a": 29970239, "perdus": 0, "position": null, "pris": 0, "refus": {}, "vus": 0}, "grimpeur": {"a_faire": null, "compte": 298.0, "gagnes": 0, "jusqu_a": 29970239, "perdus": 0, "position": null, "pris": 0, "refus": {}, "vus": 0}, "grimpeur_x3": {"a_faire": null, "compte": 298.0, "gagnes": 0, "jusqu_a": 29970239, "perdus": 0, "position": null, "pris": 0, "refus": {}, "vus": 0}, "faux_depart": {"a_faire": null, "compte": 298.0, "gagnes": 0, "jusqu_a": 29970239, "perdus": 0, "position": null, "pris": 0, "refus": {}, "vus": 0}, "faux_depart_patient": {"a_faire": null, "compte": 298.0, "gagnes": 0, "jusqu_a": 29970239, "perdus": 0, "position": null, "pris": 0, "refus": {}, "vus": 0}, "faux_depart_rapide": {"a_faire": null, "compte": 298.0, "gagnes": 0, "jusqu_a": 29970239, "perdus": 0, "position": null, "pris": 0, "refus": {}, "vus": 0}}, "ventes": [], "releve": "2026-12-25T16:01:28Z", "debut": 29968679, "arrete": false}}</script>
 <script>
 /*MOTEUR-DEBUT*/
 /* La règle du robot de nuit, traduite ligne pour ligne de robot/nuit.py (rejoue, la_nuit). La page la rejoue à chaque minute
@@ -374,6 +408,212 @@ function creeMoteur(R) {
   return { rejoue: rejoue, laNuit: laNuit, decalageParis: decalageParis, bonne: bonne };
 }
 /*MOTEUR-FIN*/
+/*MASSE-DEBUT*/
+/* Les robots « en masse », traduits ligne pour ligne de robot/masse.py (classe Moteur). La page donne au moteur les minutes
+   fermées dans l'ordre, en partant de l'état écrit au dernier passage des vrais robots : mêmes prix, mêmes calculs, donc mêmes
+   coups. Vérifié contre le code Python sur de vrais prix (test/masse/parite_page.py). Si masse.py change, ce bloc change avec lui. */
+function creeMasse(K, laNuit) {
+  "use strict";
+  const PIECES = K.pieces, BTC = K.btc;
+  /* prix : {monnaie: [ouverture, haut, bas, clôture, quantité, quantité achetée]} ; etats : {nom du robot: son état} */
+  function moteur(robots, etats) {
+    const M = {}, O = {}, H = {}, B = {}, C = {}, V = {}, A = {}, suite = {}, barres = {}, balayes = {};
+    const pas = Array.from(new Set(robots.filter(r => r.famille === "piege").map(r => r.barre))).sort((a, b) => a - b);
+    for (const p of PIECES) {
+      M[p] = []; O[p] = []; H[p] = []; B[p] = []; C[p] = []; V[p] = []; A[p] = []; suite[p] = 0;
+      for (const k of pas) { barres[p + "|" + k] = []; balayes[p + "|" + k] = new Map(); }
+    }
+
+    function balayage(bs, k) {
+      const n = bs.length, R = K.piege_recul;
+      if (n < R + 6 || bs[n - 1][0] - bs[n - (R + 6)][0] !== (R + 5) * k) return [null, null];
+      const h = bs[n - 1][2], b = bs[n - 1][3], c = bs[n - 1][4];
+      let creux = null, sommet = null, plusBas = Infinity, plusHaut = -Infinity;
+      for (let j = n - 2; j > n - 2 - R - 2; j--) {
+        if (j <= n - 4) {
+          const bj = bs[j][3], hj = bs[j][2];
+          if (creux === null && b < bj && bj < c && plusBas > bj && bj < bs[j - 1][3] && bj < bs[j - 2][3] && bj <= bs[j + 1][3] && bj <= bs[j + 2][3]) creux = bj;
+          if (sommet === null && h > hj && hj > c && plusHaut < hj && hj > bs[j - 1][2] && hj > bs[j - 2][2] && hj >= bs[j + 1][2] && hj >= bs[j + 2][2]) sommet = hj;
+        }
+        if (bs[j][3] < plusBas) plusBas = bs[j][3];
+        if (bs[j][2] > plusHaut) plusHaut = bs[j][2];
+      }
+      return [creux, sommet];
+    }
+
+    function range(m, prix) {
+      for (const p of PIECES) {
+        const x = prix[p];
+        if (!x) { suite[p] = 0; continue; }
+        const Mp = M[p];
+        suite[p] = Mp.length && Mp[Mp.length - 1] === m - 1 ? suite[p] + 1 : 1;
+        Mp.push(m); O[p].push(x[0]); H[p].push(x[1]); B[p].push(x[2]); C[p].push(x[3]); V[p].push(x[4]); A[p].push(x[5]);
+        if (Mp.length > 2 * K.garde) for (const t of [Mp, O[p], H[p], B[p], C[p], V[p], A[p]]) t.splice(0, t.length - K.garde);
+        for (const k of pas) {
+          if (m % k === k - 1 && suite[p] >= k) {
+            const cle = p + "|" + k, bs = barres[cle], n = Mp.length;
+            let haut = -Infinity, bas = Infinity;
+            for (let i = n - k; i < n; i++) { if (H[p][i] > haut) haut = H[p][i]; if (B[p][i] < bas) bas = B[p][i]; }
+            bs.push([m, O[p][n - k], haut, bas, x[3]]);
+            if (bs.length > 400) {
+              bs.splice(0, bs.length - 200);
+              const vieux = bs[0][0];
+              for (const c of Array.from(balayes[cle].keys())) if (c < vieux) balayes[cle].delete(c);
+            }
+            balayes[cle].set(m, balayage(bs, k));
+          }
+        }
+      }
+    }
+
+    function mesures(p) {
+      if (suite[p] < K.historique) return null;
+      const o = O[p], h = H[p], c = C[p], v = V[p], a = A[p], n = c.length, cc = c[n - 1], vv = v[n - 1];
+      let avant = 0, trois = 0;
+      for (let i = n - 63; i < n - 3; i++) avant += v[i];
+      for (let i = n - 3; i < n; i++) trois += v[i];
+      const maxi = (de, jusque) => { let x = -Infinity; for (let i = de; i < jusque; i++) if (h[i] > x) x = h[i]; return x; };
+      return { o: o[n - 1], c: cc, verte: cc > o[n - 1], h5: maxi(n - 5, n), h15: maxi(n - 15, n),
+        hav15: maxi(n - 16, n - 1), hav30: maxi(n - 31, n - 1), hav60: maxi(n - 61, n - 1),
+        volume: avant > 0 ? (trois / 3) / (avant / 60) : 0, acheteurs: vv > 0 ? a[n - 1] / vv : 0,
+        sur24h: cc / c[n - 1441] - 1, heure_avant: c[n - 6] / c[n - 66] - 1, montee5: cc / c[n - 6] - 1 };
+    }
+
+    function piege(r, p, m) {
+      const k = r.barre;
+      if (m % k !== k - 1 || suite[p] < K.historique) return null;
+      const cle = p + "|" + k, bs = barres[cle], vus = balayes[cle], n = bs.length;
+      if (n < 30 || bs[n - 1][0] !== m) return null;
+      const o = bs[n - 1][1], h = bs[n - 1][2], b = bs[n - 1][3], c = bs[n - 1][4];
+      const achat = r.sens === "deux" || r.sens === "achat", vente = r.sens === "deux" || r.sens === "vente";
+      if (!r.retour) {
+        const v = vus.get(m) || [null, null];
+        if (v[0] !== null && achat) return [1, b * (1 - K.piege_marge)];
+        if (v[1] !== null && vente) return [-1, h * (1 + K.piege_marge)];
+        return null;
+      }
+      if (bs[n - 1][0] - bs[n - 22][0] !== 21 * k) return null;
+      let normale = 0;
+      for (let i = n - 21; i < n - 1; i++) normale += bs[i][2] - bs[i][3];
+      normale /= 20;
+      if (h - b < r.force * normale) return null;
+      for (let i = 2; i < r.attente + 2; i++) {
+        const s = bs[n - i];
+        if (s[0] !== m - (i - 1) * k) return null;
+        const v = vus.get(s[0]) || [null, null];
+        let tousSous = true, tousSur = true, minBas = b, maxHaut = h;
+        for (let q = n - i + 1; q < n - 1; q++) {
+          const x = bs[q];
+          if (!(x[4] <= s[2])) tousSous = false;
+          if (!(x[4] >= s[3])) tousSur = false;
+          if (x[3] < minBas) minBas = x[3];
+          if (x[2] > maxHaut) maxHaut = x[2];
+        }
+        if (v[0] !== null && achat && c > o && c > s[2] && tousSous && minBas >= s[3]) return [1, s[3] * (1 - K.piege_marge)];
+        if (v[1] !== null && vente && c < o && c < s[3] && tousSur && maxHaut <= s[2]) return [-1, s[2] * (1 + K.piege_marge)];
+      }
+      return null;
+    }
+
+    function signalPrix(r, f, btc15) {
+      if (r.famille === "chute") {
+        if (f.c > (r.fenetre === 5 ? f.h5 : f.h15) * (1 - r.chute)) return false;
+        if (r.verte && !f.verte) return false;
+      } else if (!(f.c > f["hav" + r.fenetre]) || f.montee5 < r.montee) return false;
+      if (r.volume && f.volume < r.volume) return false;
+      if (r.acheteurs && f.acheteurs < r.acheteurs) return false;
+      if (r.tendance === "24h" && !(f.sur24h > 0)) return false;
+      if (r.tendance === "1h" && !(f.heure_avant > 0)) return false;
+      if (r.btc && !(btc15 !== null && btc15 > K.btc_calme)) return false;
+      return true;
+    }
+
+    function entre(r, e, voulu, ouverture, m, ev) {
+      const sens = voulu.sens, achat = ouverture * (1 + sens * K.ecart);
+      let abandon, distance, objectif, suivi, fin;
+      if (r.famille === "piege") {
+        abandon = voulu.abandon;
+        if (sens * (achat - abandon) <= 0) { e.refus.trop_tard = (e.refus.trop_tard || 0) + 1; return; }
+        abandon = sens > 0 ? Math.min(abandon, achat * (1 - K.piege_abandon_min)) : Math.max(abandon, achat * (1 + K.piege_abandon_min));
+        distance = Math.abs(achat - abandon) / achat;
+        objectif = achat + sens * r.rr * Math.abs(achat - abandon); suivi = null; fin = m + r.duree - 1;
+      } else {
+        const genre = r.sortie[0], obj = r.sortie[1], coupe = r.sortie[2], duree = r.sortie[3];
+        abandon = achat * (1 - coupe); distance = coupe; fin = m + duree - 1;
+        if (genre === "fixe") { objectif = achat * (1 + obj); suivi = null; } else { objectif = null; suivi = obj; }
+      }
+      const mise = "mise" in r ? r.mise : Math.min(r.mise_max, r.risque / (distance + 2 * K.frais));
+      e.position = { piece: voulu.piece, sens: sens, prix: achat, m: m, coupe: abandon, objectif: objectif, suivi: suivi, fin: fin, extreme: achat, mise: mise, distance: distance };
+      e.pris += 1;
+      ev.push({ type: "achat", robot: r.nom, piece: voulu.piece, sens: sens, prix: achat, m: m, mise: mise });
+    }
+
+    function suit(r, e, pos, barre, m, ev) {
+      const o = barre[0], h = barre[1], b = barre[2], c = barre[3], sens = pos.sens;
+      let sortie = null, raison = null;
+      if (sens > 0) {
+        if (b <= pos.coupe) { sortie = Math.min(o, pos.coupe) * (1 - K.ecart); raison = "coupe"; }
+        else if (pos.objectif !== null && h >= pos.objectif) { sortie = Math.max(o, pos.objectif); raison = "objectif"; }
+        else if (m >= pos.fin) { sortie = c * (1 - K.ecart); raison = "temps"; }
+        else if (pos.suivi !== null) { pos.extreme = Math.max(pos.extreme, h); pos.coupe = Math.max(pos.coupe, pos.extreme * (1 - pos.suivi)); }
+      } else if (h >= pos.coupe) { sortie = Math.max(o, pos.coupe) * (1 + K.ecart); raison = "coupe"; }
+      else if (pos.objectif !== null && b <= pos.objectif) { sortie = Math.min(o, pos.objectif); raison = "objectif"; }
+      else if (m >= pos.fin) { sortie = c * (1 + K.ecart); raison = "temps"; }
+      if (sortie === null) return;
+      const net = (sens > 0 ? sortie / pos.prix - 1 : 1 - sortie / pos.prix) - 2 * K.frais;
+      e.compte *= Math.max(0, 1 + pos.mise * net);
+      if (e.compte < 0.01) e.compte = 0;
+      if (net > 0) e.gagnes += 1; else e.perdus += 1;
+      ev.push({ type: "vente", robot: r.nom, piece: pos.piece, sens: sens, prix: sortie, m: m, raison: raison, achat: pos.prix, m_achat: pos.m, mise: pos.mise, net: net, compte: e.compte });
+      e.position = null;
+    }
+
+    function minute(m, prix) {
+      const ev = [];
+      for (const r of robots) {
+        const e = etats[r.nom];
+        if (m <= e.jusqu_a || e.arrete) continue;
+        const voulu = e.a_faire;
+        e.a_faire = null;
+        if (voulu && !e.position && voulu.m === m - 1 && prix[voulu.piece] && e.compte > 0) entre(r, e, voulu, prix[voulu.piece][0], m, ev);
+        const pos = e.position;
+        if (pos && prix[pos.piece]) suit(r, e, pos, prix[pos.piece], m, ev);
+      }
+      range(m, prix);
+      const mes = {};
+      let btc15 = null;
+      if (suite[BTC] >= 16) { const c = C[BTC]; btc15 = c[c.length - 1] / c[c.length - 16] - 1; }
+      for (const r of robots) {
+        const e = etats[r.nom];
+        if (m <= e.jusqu_a || e.arrete) continue;
+        if (e.compte > 0 && (r.famille !== "piege" || m % r.barre === r.barre - 1) && (r.quand === "toujours" || laNuit(m))) {
+          for (const p of PIECES) {
+            if (!prix[p]) continue;
+            let signal;
+            if (r.famille === "piege") {
+              const s = piege(r, p, m);
+              if (s === null) continue;
+              signal = { piece: p, m: m, sens: s[0], abandon: s[1] };
+            } else {
+              if (!(p in mes)) mes[p] = mesures(p);
+              if (mes[p] === null || !signalPrix(r, mes[p], btc15)) continue;
+              signal = { piece: p, m: m, sens: 1 };
+            }
+            e.vus += 1;
+            if (e.position) e.refus.occupe = (e.refus.occupe || 0) + 1;
+            else if (e.a_faire) e.refus.autre_monnaie = (e.refus.autre_monnaie || 0) + 1;
+            else e.a_faire = signal;
+          }
+        }
+        e.jusqu_a = m;
+      }
+      return ev;
+    }
+    return { minute: minute };
+  }
+  return { moteur: moteur };
+}
+/*MASSE-FIN*/
 </script>
 <script>
 (function () {
@@ -434,6 +674,19 @@ function creeMoteur(R) {
   let nAchats = N ? N.achats : 0, nGagnes = N ? N.gagnes : 0, nPerdus = N ? N.perdus : 0;
   let periodeNuit = "nuit";
 
+  /* ================= les robots en masse : ce qui vient du dernier passage ================= */
+  const MA = D.masse || null;
+  const KM = MA ? MA.constantes : null;
+  const RM = MA ? MA.robots : [];                                       // {nom, titre, phrase, regle, achats, courbe, passe}
+  const EM = MA ? JSON.parse(JSON.stringify(MA.reprise)) : {};          // l'état de chaque robot ; la page le fait avancer
+  const MM = MA && M && MA.debut != null ? creeMasse(KM, M.laNuit).moteur(RM.map(r => r.regle), EM) : null;
+  let suivantM = MA && MA.debut != null ? MA.debut : 0;                 // prochaine minute à donner au moteur (les premières lui donnent son élan)
+  let masseVive = false;
+  const PARNOM = {};
+  RM.forEach(r => { PARNOM[r.nom] = r; r.avant = EM[r.nom].compte; });
+  const COUPS = MA ? MA.ventes.map(v => Object.assign({}, v)).reverse() : [];
+  let coupsVus = -1;
+
   /* ================= le direct : les prix à la seconde, la règle à la minute ================= */
   const hote = location.hostname;
   const PEUT = !!M && (/(^|\.)github\.io$/.test(hote) || location.protocol === "file:" || hote === "localhost" || hote === "127.0.0.1");
@@ -447,12 +700,12 @@ function creeMoteur(R) {
   const maintenant = () => Date.now() + decalage;
   const minuteEnCours = () => Math.floor(maintenant() / 60000);
 
-  function range(piece, m, o, h, b, c, close) {
+  function range(piece, m, o, h, b, c, close, v, a) {
     if (!M.bonne(o, h, b, c)) return;
     if (close) {
       let ligne = cache.get(m);
       if (!ligne) { ligne = {}; cache.set(m, ligne); }
-      ligne[piece] = [o, h, b, c];
+      ligne[piece] = [o, h, b, c, v || 0, a || 0];
       if (!(fermee[piece] >= m)) fermee[piece] = m;
       if (enCours[piece] && enCours[piece].m <= m) delete enCours[piece];
     } else enCours[piece] = { m: m, o: o, h: h, b: b, c: c };
@@ -467,7 +720,7 @@ function creeMoteur(R) {
           const r = await fetch(base + "/api/v3/klines?symbol=" + piece + "&interval=1m&startTime=" + t * 60000 + "&endTime=" + fin * 60000 + "&limit=1000", { cache: "no-store" });
           if (!r.ok) throw new Error("réponse " + r.status);
           const lot = await r.json();
-          for (const k of lot) range(piece, Math.round(k[0] / 60000), +k[1], +k[2], +k[3], +k[4], k[6] < maintenant());
+          for (const k of lot) range(piece, Math.round(k[0] / 60000), +k[1], +k[2], +k[3], +k[4], k[6] < maintenant(), +k[5], +k[9]);
           if (lot.length < 1000) break;
           t = Math.round(lot[lot.length - 1][0] / 60000) + 1;
         }
@@ -497,7 +750,8 @@ function creeMoteur(R) {
       if (!calee) await regleHeure();
       if (!calee) return;
       const fin = minuteEnCours();
-      const debut = Math.min(ETAT.jusqu_a + 1 - R.fenetre, premiere ? fin - 75 : fin);
+      let debut = Math.min(ETAT.jusqu_a + 1 - R.fenetre, premiere ? fin - 75 : fin);
+      if (masseJouable()) debut = Math.min(debut, suivantM);            // les robots en masse ont besoin d'un jour de prix derrière eux
       if (fin - debut > 45 * 1440) return;                      // page vieille de plus de 45 jours : elle reste figée
       const ok = await Promise.all(R.pieces.map(p => minutes(p, debut, fin)));
       if (ok.every(Boolean)) {
@@ -507,6 +761,7 @@ function creeMoteur(R) {
         // une monnaie sans prix sur une minute ne bloque pas plus de 90 secondes : comme le vrai robot, on avance sans elle
         confirme = Math.max(confirme, Math.min(commune, minuteEnCours() - 1), Math.floor((maintenant() - 90000) / 60000) - 1);
         avance();
+        avanceMasse();
         enDirect();
         MONNAIES.forEach(peintTuile);
       }
@@ -528,9 +783,31 @@ function creeMoteur(R) {
     if (pas) {
       for (let m = ETAT.jusqu_a + 1; m <= limite; m++) { if (!cache.has(m)) continue; const ev = M.rejoue(ETAT, cache, liste(m).filter(k => k >= m - R.fenetre)); note(ev); raconte(m, ev); }
     } else note(M.rejoue(ETAT, cache, liste(limite)));
-    const vieux = Math.min(ETAT.jusqu_a - 12, minuteEnCours() - 130);
+    const vieux = Math.min(ETAT.jusqu_a - 12, minuteEnCours() - 130, masseJouable() ? suivantM - 1 : Infinity);
     for (const k of Array.from(cache.keys())) if (k < vieux) cache.delete(k);
     courbe(); ordres(); peintCompte(true); MONNAIES.forEach(peintTuile);
+  }
+
+  /* les robots en masse avancent d'une minute fermée à la fois, dans l'ordre, comme en ligne */
+  function masseJouable() { return !!MM && !MA.arrete && calee && minuteEnCours() - MA.debut <= 3 * 1440 + KM.historique + 60; }
+  function avanceMasse() {
+    if (!masseJouable()) return;
+    const bout = Math.max(confirme, minuteEnCours() - 1);
+    let neufs = 0;
+    while (suivantM <= bout && (complete(suivantM) || suivantM <= confirme)) {
+      const l = cache.get(suivantM);
+      if (l) for (const e of MM.minute(suivantM, l)) {
+        const r = PARNOM[e.robot];
+        if (e.type !== "vente" || !r) continue;
+        COUPS.unshift({ robot: e.robot, piece: e.piece, sens: e.sens, achat: e.achat, prix: e.prix, m_achat: e.m_achat, m: e.m, raison: e.raison, gain: e.compte - r.avant, neuf: suivantM >= minuteEnCours() - 3 });
+        r.avant = e.compte; r.achats++; r.courbe.push([e.m, e.compte]); neufs++;
+      }
+      suivantM++;
+    }
+    if (COUPS.length > 80) COUPS.length = 80;
+    masseVive = suivantM >= minuteEnCours() - 2;
+    if (neufs) coupsVus = -1;
+    peintMasse();
   }
 
   function note(evenements) {
@@ -610,9 +887,9 @@ function creeMoteur(R) {
     if (d.e === "24hrMiniTicker") vif[d.s] = { prix: +d.c, ouv24: +d.o };
     else if (d.e === "kline") {
       const k = d.k, m = Math.round(k.t / 60000);
-      range(d.s, m, +k.o, +k.h, +k.l, +k.c, !!k.x);
+      range(d.s, m, +k.o, +k.h, +k.l, +k.c, !!k.x, +k.v, +k.V);
       if (vif[d.s]) vif[d.s].prix = +k.c; else vif[d.s] = { prix: +k.c, ouv24: null };
-      if (k.x && complete(m)) { enDirect(); avance(); }
+      if (k.x && complete(m)) { enDirect(); avance(); avanceMasse(); }
     } else return;
     sales.add(d.s);
     if (!prevu) { prevu = true; requestAnimationFrame(peintSales); }
@@ -912,6 +1189,88 @@ function creeMoteur(R) {
     $("pied").textContent = (PEUT ? "Prix en direct : la page se met à jour toute seule, sans rien recharger." : "Page figée il y a " + duree(Date.now() - GENERE) + ".") + " Faux argent, vrais prix. Heures de Paris.";
   }
 
+  /* ================= les robots en masse : ce qu'on voit ================= */
+  const LIGNES = {}, STATS = {};
+  const FINS = { objectif: "Objectif atteint", coupe: "Sorti : le prix repartait dans l'autre sens", temps: "Temps écoulé" };
+  function construitMasse() {
+    $("bloc-masse").hidden = false;
+    $("t-masse").textContent = "Les " + RM.length + " robots qui jouent jour et nuit";
+    $("chapo").textContent = "Des robots qui s'entraînent avec du faux argent, aux vrais prix : " + RM.length + " jouent jour et nuit, chacun à sa façon, et un autre rejoue la règle d'une vidéo, la nuit.";
+    $("m-chapo").textContent = "Chacun a " + nombre(KM.capital, 0) + " $ de faux argent et sa propre règle. Rejoués sur 300 jours de vrais prix passés, tous ont perdu : ils tournent pour voir lequel s'en sort le mieux, et de nouvelles règles les remplaceront.";
+    [["coups", "Coups joués"], ["gagnes", "Coups gagnés"], ["encours", "En cours"], ["total", "Leurs comptes réunis"]].forEach(c => {
+      const d = el("div"), dd = el("dd"); d.append(el("dt", null, c[1]), dd); $("m-stats").appendChild(d); STATS[c[0]] = dd;
+    });
+    RM.forEach(r => {
+      const li = el("li", "rang"), place = el("span", "place"), qui = el("div", "qui"), ou = el("p", "ou");
+      const plus = el("details", "plus");
+      plus.append(el("summary", null, "Sa règle"), el("p", null, r.phrase + (r.passe ? " Rejoué sur " + r.passe.jours + " jours de vrais prix passés : " + nombre(KM.capital, 0) + " $ → " + dollars(r.passe.compte) + "." : "")));
+      qui.append(el("p", "fort", r.titre), ou, plus);
+      const dessin = svg("svg", { viewBox: "0 0 110 30", preserveAspectRatio: "none", "aria-hidden": "true" }), trace = svg("path", { class: "trace" });
+      dessin.appendChild(trace);
+      const argent = el("div", "argent"), somme = el("b"), ecart = el("span"), coups = el("span", "note");
+      argent.append(somme, ecart, coups);
+      li.append(place, qui, dessin, argent);
+      LIGNES[r.nom] = { li: li, place: place, ou: ou, somme: somme, ecart: ecart, coups: coups, trace: trace };
+    });
+  }
+  function vifMasse(e) {                                           // le compte en comptant le coup en cours au prix du moment
+    const pos = e.position, v = pos && vif[pos.piece];
+    if (!pos || !v) return [e.compte, null];
+    const net = (pos.sens > 0 ? v.prix * (1 - KM.ecart) / pos.prix - 1 : 1 - v.prix * (1 + KM.ecart) / pos.prix) - 2 * KM.frais;
+    const c = e.compte * Math.max(0, 1 + pos.mise * net);
+    return [c, c - e.compte];
+  }
+  function peintMasse() {
+    if (!MA) return;
+    const cur = minuteEnCours(), boite = $("m-classement");
+    const rangs = RM.map(r => { const e = EM[r.nom], v = vifMasse(e); return { r: r, e: e, compte: v[0], encours: v[1] }; }).sort((a, b) => b.compte - a.compte);
+    let coups = 0, gagnes = 0, encours = 0, total = 0;
+    rangs.forEach((x, i) => {
+      const L = LIGNES[x.r.nom], e = x.e, pos = e.position, ecart = x.compte - KM.capital, videe = e.compte <= 0;
+      if (boite.children[i] !== L.li) boite.insertBefore(L.li, boite.children[i] || null);
+      coups += x.r.achats; gagnes += e.gagnes; encours += pos ? 1 : 0; total += x.compte;
+      L.place.textContent = String(i + 1);
+      L.somme.textContent = dollars(x.compte);
+      L.ecart.textContent = signe(ecart); L.ecart.className = "resultat " + (Math.round(ecart * 100) > 0 ? "plus" : Math.round(ecart * 100) < 0 ? "moins" : "");
+      L.coups.textContent = pluriel(x.r.achats, "coup") + (x.r.achats ? " · " + pluriel(e.gagnes, "gagné") : "");
+      L.li.className = "rang" + (pos ? " tient" : "") + (videe ? " vide" : "");
+      L.ou.textContent = e.arrete ? "Arrêté : sa règle a été retouchée."
+        : videe ? "Compte vide : il a tout perdu, il ne joue plus."
+        : pos ? (pos.sens > 0 ? "Il tient " + du(pos.piece) : "Il parie sur la baisse " + du(pos.piece)) + " depuis " + duree((cur - pos.m) * 60000) + (x.encours != null ? " : " + signe(x.encours) + " pour l'instant." : ".")
+        : e.a_faire && masseVive ? "Il entre sur " + nomDe(e.a_faire.piece) + " dans un instant."
+        : "Il guette.";
+      const pts = x.r.courbe.slice(-50).map(q => q[1]).concat([x.compte]);
+      if (pts.length < 2) pts.unshift(KM.capital);
+      const mini = Math.min.apply(null, pts), maxi = Math.max.apply(null, pts), haut = maxi - mini || 1;
+      L.trace.setAttribute("d", pts.map((y, k) => (k ? "L" : "M") + (k / (pts.length - 1) * 110).toFixed(1) + " " + (27 - (y - mini) / haut * 24).toFixed(1)).join(" "));
+      L.trace.style.stroke = pts[pts.length - 1] >= pts[0] ? COULEUR.gain : COULEUR.perte;
+    });
+    STATS.coups.textContent = nombre(coups, 0);
+    STATS.gagnes.textContent = coups ? nombre(gagnes, 0) + " (" + Math.round(gagnes / coups * 100) + " %)" : "0";
+    STATS.encours.textContent = String(encours);
+    STATS.total.textContent = dollars(total);
+    const etat = $("m-etat"), releve = Date.parse(MA.releve);
+    if (MA.arrete) { etat.textContent = "arrêtés par sécurité"; etat.className = "etat"; }
+    else if (masseVive && direct && Date.now() - dernierRecu < 20000) { etat.textContent = "en direct"; etat.className = "etat actif"; }
+    else { etat.textContent = (masseJouable() && PEUT ? "je rattrape les prix" : "relevé il y a " + duree(Date.now() - releve)); etat.className = "etat"; }
+    if (coupsVus !== COUPS.length) { coupsVus = COUPS.length; peintCoups(); }
+  }
+  function peintCoups() {
+    const boite = $("m-coups"); vide(boite);
+    COUPS.slice(0, 30).forEach(v => {
+      const m = PAR[v.piece] || { nom: v.piece, sigle: v.piece }, ms = (v.m + 1) * 60000, tr = el("tr", v.neuf ? "neuf" : null);
+      v.neuf = false;
+      const heure = el("td"), quand = el("time", null, (Date.now() - ms > 20 * 3600e3 ? fDate.format(ms) + " " : "") + fHeure.format(ms)); quand.dateTime = new Date(ms).toISOString(); heure.appendChild(quand);
+      const monnaie = el("td", "monnaie"); monnaie.append(jeton(m.sigle), document.createTextNode(m.nom));
+      tr.append(heure, el("td", null, (PARNOM[v.robot] || { titre: v.robot }).titre), monnaie, el("td", null, v.sens > 0 ? "Ça va monter" : "Ça va baisser"),
+        el("td", null, Math.max(1, v.m - v.m_achat + 1) + " min"), el("td", null, FINS[v.raison] || v.raison), el("td", "resultat " + (v.gain > 0 ? "plus" : "moins"), signe(v.gain)));
+      boite.appendChild(tr);
+    });
+    $("m-defile").hidden = !COUPS.length;
+    const rien = $("m-rien"); rien.hidden = !!COUPS.length;
+    if (!COUPS.length && RM.length) { const d = Date.parse(RM[0].depart); rien.textContent = "Aucun coup terminé pour l'instant. Ils ont démarré le " + fDate.format(d) + " à " + fHeure.format(d) + "."; }
+  }
+
   /* ================= les autres robots ================= */
   const ACTIONS = D.actions.map(a => Object.assign({}, a, { ms: Date.parse(a.t) })).filter(a => !isNaN(a.ms)).sort((a, b) => b.ms - a.ms);
   let periode = 24;
@@ -947,6 +1306,7 @@ function creeMoteur(R) {
     const alerte = $("alerte"); alerte.hidden = true; alerte.className = "bandeau";
     if (arrete) { alerte.hidden = false; alerte.className = "bandeau grave"; alerte.textContent = "Le robot principal s'est arrêté par sécurité. Demande à Claude de regarder pourquoi."; }
     else if (N && N.arrete) { alerte.hidden = false; alerte.className = "bandeau grave"; alerte.textContent = "Le robot de nuit s'est arrêté par sécurité. Demande à Claude de regarder pourquoi."; }
+    else if (MA && MA.arrete) { alerte.hidden = false; alerte.className = "bandeau grave"; alerte.textContent = "Les robots qui jouent jour et nuit se sont arrêtés par sécurité. Demande à Claude de regarder pourquoi."; }
     else if (muet) { alerte.hidden = false; alerte.textContent = "Les autres robots n'ont pas regardé les prix depuis " + duree(t - dernier.ms) + ". Demande à Claude de vérifier."; }
   }
   function fil() {
@@ -983,6 +1343,7 @@ function creeMoteur(R) {
   let minuteVue = -1;
   function chaqueSeconde() {
     etatDuDirect();
+    if (MA) peintMasse();
     if (!N) return;
     robotDeNuit();
     const cur = Math.floor(maintenant() / 60000);
@@ -990,7 +1351,7 @@ function creeMoteur(R) {
     else if (direct) { MONNAIES.forEach(m => { if (!vif[m.piece] || T[m.piece].jauge.hidden) peintTuile(m); }); if (ETAT && ETAT.position && Math.floor(Date.now() / 1000) % 5 === 0) courbe(); }
     if (PEUT && !N.arrete) {
       if (Date.now() - dernierRecu > 20000 && prise && prise.readyState === 1 && dernierRecu) { try { prise.close(); } catch (e) { /* déjà fermée */ } }
-      const retard = ETAT.jusqu_a < cur - 1 && maintenant() - cur * 60000 > 4000;
+      const retard = (ETAT.jusqu_a < cur - 1 || (masseJouable() && suivantM < cur)) && maintenant() - cur * 60000 > 4000;
       if ((retard || !direct) && !occupe && Date.now() >= prochainEssai) rattrape();
     }
   }
@@ -998,6 +1359,7 @@ function creeMoteur(R) {
     etapes(); tuiles(); face(); peintCompte(true); MONNAIES.forEach(peintTuile);
     if (window.ResizeObserver) new ResizeObserver(() => { const l = Math.max(280, Math.round($("n-courbe").clientWidth || 320)); if (Math.abs(l - largeurCourbe) > 8) courbe(); }).observe($("n-courbe"));
   } else { ["bloc-compte", "bloc-nuit", "bloc-ordres", "bloc-face"].forEach(b => { $(b).hidden = true; }); $("reste").open = true; }
+  if (MA) construitMasse();
   principal(); fil(); chaqueSeconde();
   setInterval(chaqueSeconde, 1000);
   setInterval(principal, 60000);
@@ -1007,7 +1369,7 @@ function creeMoteur(R) {
     document.addEventListener("visibilitychange", () => { if (!document.hidden) { prochainEssai = 0; chaqueSeconde(); } });
     if (location.protocol !== "file:") setInterval(() => {                     // une page plus récente est en ligne : on la prend
       fetch("version.json?" + Date.now(), { cache: "no-store" }).then(r => (r.ok ? r.json() : null)).then(v => {
-        if (v && v.genere && Date.parse(v.genere) > GENERE + 1000 && !(ETAT && ETAT.position)) location.replace(location.pathname + "?v=" + Date.parse(v.genere));
+        if (v && v.genere && Date.parse(v.genere) > GENERE + 1000 && !(ETAT && ETAT.position) && !document.querySelector("details.plus[open]")) location.replace(location.pathname + "?v=" + Date.parse(v.genere));
       }).catch(() => {});
     }, 300000);
   }
